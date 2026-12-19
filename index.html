@@ -787,7 +787,7 @@
   }
   function getBiomeName(h) {
     if (h < WATER_Y + 0.15) return "알파인 호수";
-    if (h < 0.2) return "호숫가 모래사장";
+    if (h < -0.35) return "호숫가 모래사장";
     if (h < 4.5) return "초원 평지";
     if (h < 10.5) return "언덕 · 숲길";
     if (h < 15.5) return "바위 산악 지대";
@@ -796,7 +796,7 @@
   function getBiomeColor(h, shade) {
     let r, g, b;
     if (h < WATER_Y) { r = 24; g = 104; b = 152; }
-    else if (h < 0.22) { r = 198; g = 176; b = 122; }
+    else if (h < -0.35) { r = 198; g = 176; b = 122; }
     else if (h < 4.5) { r = 54; g = 132; b = 68; }
     else if (h < 9.5) { r = 46; g = 102; b = 56; }
     else if (h < 14.8) { r = 108; g = 114; b = 124; }
@@ -806,7 +806,7 @@
   }
   function getBiomeKind(h) {
     if (h <= WATER_Y + 0.04) return "water";
-    if (h < 0.22) return "sand";
+    if (h < -0.35) return "sand";
     if (h < 9.5) return "grass";
     if (h < 14.8) return "rock";
     return "snow";
@@ -1052,7 +1052,7 @@
   btnSound.addEventListener("click", () => { soundOn = !soundOn; localStorage.setItem(KEY_SOUND, soundOn ? "1" : "0"); applySettingsUI(); });
 
   btnStart.addEventListener("click", () => {
-    ensureAudio(); px = 0; pz = 0; py = getTerrainH(0, 0); pvy = 0; yaw = 0; pitch = 0.14;
+    ensureAudio(); px = 0; pz = 0; py = getTerrainH(0, 0); pvy = 0; yaw = 0; pitch = 0.14; charView = "back";
     hp = maxHp; invuln = 0; hurtFlash = 0; outOfCombat = 0; kills = 0; gunXp = 0; gunIdx = 0;
     zombies = []; bullets = []; particles = [];
     if (mode === "zombie") { for (let i = 0; i < 6; i++) spawnZombie(); }
@@ -1063,7 +1063,13 @@
 
   function doJump() { if (state === "playing" && !pausedForShop && !inAir) { pvy = 11.5 * getMount().jumpMul; inAir = true; beep(240, 520, 0.1, "sine", 0.05); } }
   function bindHold(btn, k) {
-    const on = (e) => { e.preventDefault(); moveIn[k] = true; btn.classList.add("pressed"); };
+    const on = (e) => {
+      e.preventDefault(); moveIn[k] = true; btn.classList.add("pressed");
+      if (k === "up") charView = "back";
+      else if (k === "down") charView = "front";
+      else if (k === "left") charView = "sideL";
+      else if (k === "right") charView = "sideR";
+    };
     const off = () => { moveIn[k] = false; btn.classList.remove("pressed"); };
     btn.addEventListener("pointerdown", on); ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, off));
   }
@@ -1076,10 +1082,10 @@
 
   window.addEventListener("keydown", (e) => {
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
-    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") moveIn.up = true;
-    else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") moveIn.down = true;
-    else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") moveIn.left = true;
-    else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") moveIn.right = true;
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { moveIn.up = true; charView = "back"; }
+    else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { moveIn.down = true; charView = "front"; }
+    else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { moveIn.left = true; charView = "sideL"; }
+    else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { moveIn.right = true; charView = "sideR"; }
     else if (e.key === "Shift") moveIn.run = true;
     else if (e.key === "q" || e.key === "Q") moveIn.camL = true;
     else if (e.key === "e" || e.key === "E") moveIn.camR = true;
@@ -1330,9 +1336,9 @@
           ctx.fillStyle = q.col;
           ctx.fill();
         }
-        // Soft matching edge stroke removes blocky gaps between quads
-        ctx.strokeStyle = q.col;
-        ctx.lineWidth = 0.75;
+        // Soft matching edge stroke removes blocky gaps & harsh grid lines
+        ctx.strokeStyle = pat ? (q.kind === "snow" ? "rgba(218,230,242,0.35)" : (q.kind === "rock" ? "rgba(86,92,102,0.3)" : "rgba(44,72,38,0.28)")) : q.col;
+        ctx.lineWidth = 0.85;
         ctx.stroke();
       }
       // Atmospheric horizon fog blend
