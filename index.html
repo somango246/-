@@ -817,7 +817,7 @@
   }
 
   function hash2(ix, iz) { const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453; return n - Math.floor(n); }
-  const props = [], worldCoins = [];
+  const props = [], worldCoins = [], groundTufts = [];
   for (let gx = -76; gx <= 76; gx += 6) {
     for (let gz = -76; gz <= 76; gz += 6) {
       if (Math.hypot(gx, gz) < 8) continue;
@@ -829,6 +829,7 @@
       if (r < 0.28 && h < 12.5) props.push({ kind: "tree", x, z, y: h, s: 0.8 + hash2(gz, gx) * 0.55 });
       else if (r > 0.86 && h > 1.0) props.push({ kind: "rock", x, z, y: h, s: 0.7 + hash2(gx * 2, gz) * 0.65 });
       else if (r > 0.45 && r < 0.50) worldCoins.push({ x, z, y: h + 1.0, taken: false, phase: r * 10 });
+      else if (h > 0 && h < 9.0 && r > 0.50 && r < 0.78) groundTufts.push({ x, z, y: h, s: 0.55 + hash2(gx + 9, gz + 2) * 0.45, tint: hash2(gx, gz + 11) });
     }
   }
   const summits = [{ x: 0, z: 56 }, { x: -42, z: 44 }, { x: 44, z: 52 }];
@@ -836,10 +837,11 @@
 
   // Player & Camera State
   let mode = "normal", state = "menu", shopTab = "skins", pausedForShop = false, lastTime = 0;
-  let px = 0, pz = 0, py = 0, pvy = 0, yaw = 0, pitch = 0.14;
+  let px = 0, pz = 0, py = 0, pvy = 0, yaw = 0, pitch = 0.14, charYaw = 0;
   let moveIn = { up: false, down: false, left: false, right: false, camL: false, camR: false, run: false };
   let runToggle = false, runPhase = 0, inAir = false, lastBiome = "";
   let charView = "back"; // "back" | "front" | "sideR" | "sideL"
+  let landSquash = 0, stepDustCd = 0;
 
   // Zombie Ops State (100 HP BAR!)
   let maxHp = 100, hp = 100, invuln = 0, hurtFlash = 0, outOfCombat = 0;
@@ -1058,7 +1060,7 @@
   btnSound.addEventListener("click", () => { soundOn = !soundOn; localStorage.setItem(KEY_SOUND, soundOn ? "1" : "0"); applySettingsUI(); });
 
   btnStart.addEventListener("click", () => {
-    ensureAudio(); px = 0; pz = 0; py = getTerrainH(0, 0); pvy = 0; yaw = 0; pitch = 0.14; charView = "back";
+    ensureAudio(); px = 0; pz = 0; py = getTerrainH(0, 0); pvy = 0; yaw = 0; pitch = 0.14; charYaw = 0; charView = "back";
     hp = maxHp; invuln = 0; hurtFlash = 0; outOfCombat = 0; kills = 0; gunXp = 0; gunIdx = 0;
     zombies = []; bullets = []; particles = [];
     if (mode === "zombie") { for (let i = 0; i < 6; i++) spawnZombie(); }
@@ -1067,14 +1069,23 @@
     beep(320, 540, 0.14, "triangle", 0.06);
   });
 
-  function doJump() { if (state === "playing" && !pausedForShop && !inAir) { pvy = 11.5 * getMount().jumpMul; inAir = true; beep(240, 520, 0.1, "sine", 0.05); } }
+  function doJump() {
+    if (state === "playing" && !pausedForShop && !inAir) {
+      pvy = 11.8 * getMount().jumpMul; inAir = true;
+      // Jump launch burst particles
+      for (let k = 0; k < 7; k++) {
+        particles.push({ x: px + (Math.random() - 0.5) * 0.8, y: py + 0.2, z: pz + (Math.random() - 0.5) * 0.8, vx: (Math.random() - 0.5) * 4, vy: 1.5 + Math.random() * 2.5, vz: (Math.random() - 0.5) * 4, col: "#38f2b8", life: 0.32 });
+      }
+      beep(240, 520, 0.1, "sine", 0.05);
+    }
+  }
   function bindHold(btn, k) {
     const on = (e) => {
       e.preventDefault(); moveIn[k] = true; btn.classList.add("pressed");
-      if (k === "up") charView = "back";
-      else if (k === "down") charView = "front";
-      else if (k === "left") charView = "sideL";
-      else if (k === "right") charView = "sideR";
+      if (k === "up") charYaw = yaw;
+      else if (k === "down") charYaw = yaw + Math.PI;
+      else if (k === "left") charYaw = yaw - Math.PI * 0.5;
+      else if (k === "right") charYaw = yaw + Math.PI * 0.5;
     };
     const off = () => { moveIn[k] = false; btn.classList.remove("pressed"); };
     btn.addEventListener("pointerdown", on); ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, off));
@@ -1088,10 +1099,10 @@
 
   window.addEventListener("keydown", (e) => {
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
-    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { moveIn.up = true; charView = "back"; }
-    else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { moveIn.down = true; charView = "front"; }
-    else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { moveIn.left = true; charView = "sideL"; }
-    else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { moveIn.right = true; charView = "sideR"; }
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { moveIn.up = true; charYaw = yaw; }
+    else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { moveIn.down = true; charYaw = yaw + Math.PI; }
+    else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { moveIn.left = true; charYaw = yaw - Math.PI * 0.5; }
+    else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { moveIn.right = true; charYaw = yaw + Math.PI * 0.5; }
     else if (e.key === "Shift") moveIn.run = true;
     else if (e.key === "q" || e.key === "Q") moveIn.camL = true;
     else if (e.key === "e" || e.key === "E") moveIn.camR = true;
@@ -1133,26 +1144,49 @@
 
     const fwd = (moveIn.up ? 1 : 0) - (moveIn.down ? 1 : 0);
     const strafe = (moveIn.right ? 1 : 0) - (moveIn.left ? 1 : 0);
-    if (fwd !== 0 || strafe !== 0) {
-      if (Math.abs(strafe) >= Math.abs(fwd) && strafe !== 0) charView = strafe > 0 ? "sideR" : "sideL";
-      else charView = fwd < 0 ? "front" : "back";
-    }
     const moveSpd = (sprinting ? 19.8 : 12.2) * m.speedMul;
     if (fwd !== 0 || strafe !== 0) {
       const sin = Math.sin(yaw), cos = Math.cos(yaw);
-      px = Math.max(-72, Math.min(72, px + (sin * fwd + cos * strafe) * moveSpd * dt));
-      pz = Math.max(-72, Math.min(72, pz + (cos * fwd - sin * strafe) * moveSpd * dt));
+      const vx = sin * fwd + cos * strafe;
+      const vz = cos * fwd - sin * strafe;
+      charYaw = Math.atan2(vx, vz);
+      px = Math.max(-72, Math.min(72, px + vx * moveSpd * dt));
+      pz = Math.max(-72, Math.min(72, pz + vz * moveSpd * dt));
       runPhase += dt * (sprinting ? 17 : 12);
       if (!inAir) {
         stepSfxCd -= dt;
         if (stepSfxCd <= 0) { stepSfxCd = sprinting ? 0.23 : 0.34; beep(sprinting ? 135 : 112, 70, 0.045, "triangle", 0.018); }
+        stepDustCd -= dt;
+        if (stepDustCd <= 0) {
+          stepDustCd = sprinting ? 0.09 : 0.22;
+          const cnt = sprinting ? 2 : 1;
+          for (let k = 0; k < cnt; k++) {
+            particles.push({
+              x: px + (Math.random() - 0.5) * 0.6,
+              y: py + 0.12,
+              z: pz + (Math.random() - 0.5) * 0.6,
+              vx: (Math.random() - 0.5) * 2.2,
+              vy: 0.8 + Math.random() * 1.4,
+              vz: (Math.random() - 0.5) * 2.2,
+              col: mode === "zombie" ? "#6b7d6e" : "#b8c7a3",
+              life: sprinting ? 0.38 : 0.28
+            });
+          }
+        }
       }
     }
 
+    if (landSquash > 0) landSquash = Math.max(0, landSquash - dt * 5.2);
     const groundH = Math.max(WATER_Y + 0.1, getTerrainH(px, pz));
     if (inAir || py > groundH + 0.08) {
       pvy -= (m.id === "cloud" ? 18 : 26) * dt; py += pvy * dt;
-      if (py <= groundH) { py = groundH; pvy = 0; inAir = false; }
+      if (py <= groundH) {
+        py = groundH; pvy = 0; inAir = false; landSquash = 1.0;
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * Math.PI * 2;
+          particles.push({ x: px + Math.cos(ang) * 0.4, y: py + 0.12, z: pz + Math.sin(ang) * 0.4, vx: Math.cos(ang) * 3.2, vy: 1.2 + Math.random() * 1.2, vz: Math.sin(ang) * 3.2, col: mode === "zombie" ? "#8ca092" : "#dbe7cc", life: 0.35 });
+        }
+      }
     } else py += (groundH - py) * Math.min(1, dt * 14);
 
     const alt = Math.max(0, Math.round(py));
@@ -1346,45 +1380,25 @@
       for (let i = 1; i < q.pts.length; i++) ctx.lineTo(q.pts[i].x, q.pts[i].y);
       ctx.closePath();
 
-      // Base fill with real procedural texture pattern when loaded
+      // World-anchored smooth biome shading (NO screen-space sliding texture = ZERO dizziness!)
       if (q.kind === "water") {
-        const wave = Math.sin(t * 2.8 + q.wx * 0.35 + q.wz * 0.25) * 14;
+        const wave = Math.sin(t * 2.6 + q.wx * 0.35 + q.wz * 0.25) * 14;
         ctx.fillStyle = mode === "zombie"
           ? `rgb(${Math.round(20 + wave * 0.3)},${Math.round(64 + wave * 0.4)},${Math.round(74 + wave * 0.4)})`
           : `rgb(${Math.round(28 + wave * 0.5)},${Math.round(118 + wave * 0.8)},${Math.round(176 + wave * 0.6)})`;
         ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.12)";
-        ctx.lineWidth = 0.6;
+        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+        ctx.lineWidth = 0.65;
         ctx.stroke();
       } else {
-        const pat = q.kind === "snow" ? patSnow : (q.kind === "rock" ? patRock : (q.kind === "grass" ? patGrass : null));
-        if (pat) {
-          ctx.fillStyle = pat;
-          ctx.fill();
-          // Subtle directional light/shadow & biome tint over texture
-          if (q.kind === "grass") {
-            ctx.fillStyle = mode === "zombie"
-              ? `rgba(22,42,32,${0.48 + (1 - Math.min(1, q.shade)) * 0.28})`
-              : (q.shade < 0.92 ? `rgba(18,34,20,${(0.92 - q.shade) * 0.72})` : `rgba(225,245,190,${Math.min(0.22, (q.shade - 0.92) * 0.55)})`);
-            ctx.fill();
-          } else if (q.kind === "rock") {
-            ctx.fillStyle = mode === "zombie"
-              ? "rgba(24,38,38,0.44)"
-              : (q.shade < 0.94 ? `rgba(20,24,32,${(0.94 - q.shade) * 0.68})` : `rgba(220,228,238,${Math.min(0.20, (q.shade - 0.94) * 0.5)})`);
-            ctx.fill();
-          } else if (q.kind === "snow") {
-            ctx.fillStyle = mode === "zombie"
-              ? "rgba(110,148,142,0.34)"
-              : (q.shade < 0.95 ? `rgba(120,152,190,${(0.95 - q.shade) * 0.45})` : `rgba(255,255,255,0.16)`);
-            ctx.fill();
-          }
-        } else {
-          ctx.fillStyle = q.col;
-          ctx.fill();
-        }
-        // Soft matching edge stroke removes blocky gaps & harsh grid lines
-        ctx.strokeStyle = pat ? (q.kind === "snow" ? "rgba(218,230,242,0.35)" : (q.kind === "rock" ? "rgba(86,92,102,0.3)" : "rgba(44,72,38,0.28)")) : q.col;
-        ctx.lineWidth = 0.85;
+        // Subtle deterministic per-tile organic variation tied strictly to world (wx, wz)
+        const nVar = (hash2(q.wx * 0.73, q.wz * 0.91) - 0.5) * 0.11;
+        const wCol = getBiomeColor(q.hAvg, Math.max(0.54, Math.min(1.24, q.shade + nVar)));
+        ctx.fillStyle = wCol;
+        ctx.fill();
+        // Matching seamless stroke prevents subpixel seams without creating harsh grid lines
+        ctx.strokeStyle = wCol;
+        ctx.lineWidth = 1.05;
         ctx.stroke();
       }
       // Atmospheric horizon fog blend
@@ -1396,6 +1410,7 @@
 
     // Entities sorted far -> near
     const objs = [];
+    for (const gt of groundTufts) { if (Math.hypot(gt.x - px, gt.z - pz) <= 44) { const p = proj(gt.x, gt.y, gt.z); if (p) objs.push({ rz: p.rz, k: "tuft", p, d: gt }); } }
     for (const pr of props) { if (Math.hypot(pr.x - px, pr.z - pz) <= 66) { const p = proj(pr.x, pr.y, pr.z); if (p) objs.push({ rz: p.rz, k: pr.kind, p, d: pr }); } }
     for (const c of worldCoins) { if (!c.taken && Math.hypot(c.x - px, c.z - pz) <= 66) { const p = proj(c.x, c.y + Math.sin(c.phase) * 0.25, c.z); if (p) objs.push({ rz: p.rz, k: "coin", p, d: c }); } }
     for (const z of zombies) { const p = proj(z.x, z.y, z.z); if (p) objs.push({ rz: p.rz, k: "zombie", p, d: z }); }
@@ -1405,7 +1420,20 @@
 
     for (const o of objs) {
       const { p, d } = o;
-      if (o.k === "tree") {
+      if (o.k === "tuft") {
+        const sc = p.s * d.s;
+        if (sc > 2) {
+          const sw = Math.sin(t * 2.4 + d.x * 0.7) * sc * 0.14;
+          ctx.strokeStyle = mode === "zombie" ? (d.tint > 0.5 ? "#2e5440" : "#254534") : (d.tint > 0.5 ? "#4aa356" : "#3a8948");
+          ctx.lineWidth = Math.max(1.2, sc * 0.12);
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(p.x - sc * 0.18, p.y); ctx.lineTo(p.x - sc * 0.36 + sw, p.y - sc * 0.65);
+          ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + sw, p.y - sc * 0.85);
+          ctx.moveTo(p.x + sc * 0.18, p.y); ctx.lineTo(p.x + sc * 0.34 + sw, p.y - sc * 0.62);
+          ctx.stroke();
+        }
+      } else if (o.k === "tree") {
         const sc = p.s * d.s;
         const swayT = Math.sin(t * 1.8 + d.x * 0.4) * sc * 0.08;
         ctx.fillStyle = "rgba(0,0,0,0.28)";
@@ -1486,7 +1514,14 @@
         if (mount.id === "board") { ctx.fillStyle = "#38f2b8"; roundRect(ctx, -20, -6, 40, 6, 3); ctx.fill(); }
         else if (mount.id === "cloud") { ctx.fillStyle = "#fff8e8"; ctx.beginPath(); ctx.arc(-11, -3, 8, 0, Math.PI * 2); ctx.arc(0, -5, 11, 0, Math.PI * 2); ctx.arc(11, -3, 8, 0, Math.PI * 2); ctx.fill(); }
         else if (mount.id === "dragon") { ctx.fillStyle = "#16a34a"; roundRect(ctx, -20, -10, 40, 12, 6); ctx.fill(); ctx.fillStyle = "#ffc84a"; ctx.fillRect(-14, -6, 28, 3); }
-        // Select front / side / back character sprite based on movement direction
+        // Compute camera-relative angle so rotating the screen reveals back / right / front / left!
+        const relAng = ((((charYaw - yaw) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2));
+        if (relAng < Math.PI * 0.25 || relAng >= Math.PI * 1.75) charView = "back";
+        else if (relAng < Math.PI * 0.75) charView = "sideR";
+        else if (relAng < Math.PI * 1.25) charView = "front";
+        else charView = "sideL";
+
+        // Select front / side / back character sprite based on camera-relative angle
         let sprite = imgHero, flipX = false;
         if (charView === "front" && imgHeroFront.complete && imgHeroFront.naturalWidth > 0) sprite = imgHeroFront;
         else if ((charView === "sideR" || charView === "sideL") && imgHeroSide.complete && imgHeroSide.naturalWidth > 0) {
@@ -1496,15 +1531,65 @@
         if (sprite.complete && sprite.naturalWidth > 0) {
           const skin = getSkin();
           const moving = moveIn.up || moveIn.down || moveIn.left || moveIn.right;
-          const bob = moving ? Math.abs(Math.sin(runPhase)) * ((moveIn.run || runToggle) ? 8 : 5.5) : Math.sin(t * 2.6) * 1.5;
-          const lean = moving ? (charView === "sideR" ? 0.05 : (charView === "sideL" ? -0.05 : Math.sin(runPhase) * 0.02)) : 0;
+          const sprinting = moveIn.run || runToggle;
+          const stride = moving && !inAir ? Math.sin(runPhase) : 0;
+          const bob = moving && !inAir ? Math.abs(Math.sin(runPhase)) * (sprinting ? 10 : 6) : Math.sin(t * 2.6) * 1.4;
+          const lean = inAir
+            ? (charView === "sideR" ? 0.12 : (charView === "sideL" ? -0.12 : 0))
+            : (moving ? (charView === "sideR" ? (sprinting ? 0.16 : 0.08) : (charView === "sideL" ? (sprinting ? -0.16 : -0.08) : Math.sin(runPhase) * (sprinting ? 0.055 : 0.03))) : 0);
+
+          // Squash & stretch on jump launch / mid-air / landing!
+          let sx = 1, sy = 1;
+          if (inAir) {
+            const stretch = Math.min(0.14, Math.abs(pvy) * 0.011);
+            sy = pvy > 0 ? 1 + stretch : 1 - stretch * 0.4;
+            sx = 1 / Math.sqrt(sy);
+          } else if (landSquash > 0) {
+            sy = 1 - landSquash * 0.16;
+            sx = 1 + landSquash * 0.14;
+          }
+
           const hHero = 114;
           const wHero = hHero * (sprite.naturalWidth / sprite.naturalHeight);
+          const iw = sprite.naturalWidth, ih = sprite.naturalHeight;
+          const splitY = Math.round(ih * 0.56); // waist split for natural leg swing animation!
+          const drawSplitH = hHero * 0.56;
+          const legH = hHero - drawSplitH;
+
+          // Animated scarf trail fluttering behind when running or jumping
+          if (moving || inAir) {
+            ctx.save();
+            ctx.strokeStyle = "#d92d46";
+            ctx.lineCap = "round";
+            ctx.lineWidth = sprinting ? 5 : 3.5;
+            const swX = charView === "sideR" ? -18 : (charView === "sideL" ? 18 : Math.sin(t * 14) * 10);
+            ctx.beginPath();
+            ctx.moveTo(0, -hHero * 0.77 - bob);
+            ctx.quadraticCurveTo(swX * 0.7, -hHero * 0.68 - bob + Math.sin(t * 18) * 6, swX * (sprinting ? 1.5 : 1.05), -hHero * 0.56 - bob + Math.cos(t * 15) * 7);
+            ctx.stroke();
+            ctx.restore();
+          }
+
           ctx.save();
+          ctx.translate(0, -bob);
           ctx.rotate(lean);
-          if (flipX) ctx.scale(-1, 1);
-          ctx.shadowColor = skin.torso; ctx.shadowBlur = 14;
-          ctx.drawImage(sprite, -wHero * 0.5, -hHero - bob, wHero, hHero);
+          ctx.scale(flipX ? -sx : sx, sy);
+          ctx.shadowColor = skin.torso; ctx.shadowBlur = sprinting ? 18 : 13;
+
+          // Left leg (back-half split) with alternating swing / jump tuck
+          const swingAmp = sprinting ? 9 : 5;
+          const lLift = inAir ? 8 : Math.max(0, stride * (sprinting ? 7 : 4));
+          const rLift = inAir ? 3 : Math.max(0, -stride * (sprinting ? 7 : 4));
+          const lShift = inAir ? -6 : stride * swingAmp;
+          const rShift = inAir ? 7 : -stride * swingAmp;
+
+          // Left leg draw
+          ctx.drawImage(sprite, 0, splitY, iw * 0.5, ih - splitY, -wHero * 0.5 + lShift, -legH - lLift, wHero * 0.5, legH);
+          // Right leg draw
+          ctx.drawImage(sprite, iw * 0.5, splitY, iw * 0.5, ih - splitY, rShift, -legH - rLift, wHero * 0.5, legH);
+          // Upper body / head / arms draw with slight bounce overlap so waist never shows a gap
+          ctx.drawImage(sprite, 0, 0, iw, splitY + 4, -wHero * 0.5, -hHero, wHero, drawSplitH + 2);
+
           ctx.shadowBlur = 0;
           ctx.restore();
         } else {
