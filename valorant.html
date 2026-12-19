@@ -509,10 +509,10 @@
 
   function spawnEnemies() {
     enemies = [
-      { name: "JETT", x: 14, z: 12, hp: 100, maxHp: 100, blind: 0, shootCd: 1.4, hitF: 0, patrol: 1 },
-      { name: "SAGE", x: 28, z: 14, hp: 100, maxHp: 100, blind: 0, shootCd: 1.8, hitF: 0, patrol: -1 },
-      { name: "OMEN", x: 40, z: 18, hp: 100, maxHp: 100, blind: 0, shootCd: 1.6, hitF: 0, patrol: 1 },
-      { name: "REYNA", x: 52, z: 12, hp: 100, maxHp: 100, blind: 0, shootCd: 1.3, hitF: 0, patrol: -1 }
+      { name: "JETT", x: 14, z: 12, hp: 100, maxHp: 100, blind: 0, shootCd: 2.2, hitF: 0, patrol: 1 },
+      { name: "SAGE", x: 26, z: 14, hp: 100, maxHp: 100, blind: 0, shootCd: 2.6, hitF: 0, patrol: -1 },
+      { name: "OMEN", x: 38, z: 18, hp: 100, maxHp: 100, blind: 0, shootCd: 2.4, hitF: 0, patrol: 1 },
+      { name: "REYNA", x: 52, z: 12, hp: 100, maxHp: 100, blind: 0, shootCd: 2.1, hitF: 0, patrol: -1 }
     ];
   }
 
@@ -699,7 +699,7 @@
     const dx = e.clientX - lastDX, dy = e.clientY - lastDY;
     lastDX = e.clientX; lastDY = e.clientY;
     const sens = ads ? 0.0042 : 0.0072;
-    yaw += dx * sens;
+    yaw -= dx * sens; // standard clockwise turn when dragging right
     pitch = Math.max(-0.42, Math.min(0.42, pitch - dy * sens * 0.85));
   });
   const endD = (e) => { if (dragId === e.pointerId) dragId = null; };
@@ -802,14 +802,15 @@
     }
     if (fireHeld && (getGun().auto || ultActive) && fireCd <= 0) fireGun();
 
-    // Movement with wall sliding collision (analog joystick + PC WASD)
+    // Movement with wall sliding collision (standard right-handed basis matching minimap!)
     const fwd = Math.max(-1, Math.min(1, ((moveIn.up ? 1 : 0) - (moveIn.down ? 1 : 0)) + joyY));
     const str = Math.max(-1, Math.min(1, ((moveIn.right ? 1 : 0) - (moveIn.left ? 1 : 0)) + joyX));
     const spd = ads ? 6.2 : 10.6;
     if (Math.abs(fwd) > 0.04 || Math.abs(str) > 0.04) {
-      const sin = Math.sin(yaw), cos = Math.cos(yaw);
-      const nx = px + (sin * fwd + cos * str) * spd * dt;
-      const nz = pz + (cos * fwd - sin * str) * spd * dt;
+      const fwdX = Math.sin(yaw), fwdZ = Math.cos(yaw);
+      const rgtX = -Math.cos(yaw), rgtZ = Math.sin(yaw);
+      const nx = px + (fwdX * fwd + rgtX * str) * spd * dt;
+      const nz = pz + (fwdZ * fwd + rgtZ * str) * spd * dt;
       if (!isSolid(nx, pz)) px = nx;
       if (!isSolid(px, nz)) pz = nz;
     }
@@ -881,7 +882,8 @@
     const zbuf = new Float32Array(cols);
 
     for (let i = 0; i < cols; i++) {
-      const ang = yaw + ((i / cols) - 0.5) * fov;
+      // Standard left-to-right screen scan matching top-down minimap orientation
+      const ang = yaw - ((i / cols) - 0.5) * fov;
       const dx = Math.sin(ang), dz = Math.cos(ang);
       let dist = 0.4, hit = 0;
       for (let s = 0; s < 140; s++) {
@@ -913,7 +915,8 @@
     sprites.sort((a, b) => b.d - a.d);
 
     for (const sp of sprites) {
-      let relA = Math.atan2(sp.x - px, sp.z - pz) - yaw;
+      // Signed angle matching right-handed raycast scan (negative relA = right on screen)
+      let relA = yaw - Math.atan2(sp.x - px, sp.z - pz);
       while (relA > Math.PI) relA -= Math.PI * 2;
       while (relA < -Math.PI) relA += Math.PI * 2;
       if (Math.abs(relA) > fov * 0.72) continue;
@@ -967,6 +970,23 @@
       }
     }
 
+    // Draw crisp bullet tracers
+    for (const tr of tracers) {
+      let a2 = yaw - Math.atan2(tr.x2 - px, tr.z2 - pz);
+      while (a2 > Math.PI) a2 -= Math.PI * 2;
+      while (a2 < -Math.PI) a2 += Math.PI * 2;
+      if (Math.abs(a2) > fov * 0.9) continue;
+      const tx2 = (0.5 + a2 / fov) * W;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, tr.life * 9);
+      ctx.strokeStyle = tr.col; ctx.lineWidth = tr.col === "#ff4655" ? 2.4 : 2.0;
+      ctx.beginPath();
+      ctx.moveTo(tr.col === "#ff4655" ? tx2 : W * 0.68, tr.col === "#ff4655" ? halfH - 8 : H * 0.78);
+      ctx.lineTo(tr.col === "#ff4655" ? W * 0.5 : tx2, tr.col === "#ff4655" ? H * 0.62 : halfH);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // First-person weapon viewmodel (hidden during Operator scope)
     if (!(ads && gunId === "operator")) {
       const kick = muzzleFlash > 0 ? 14 : 0;
@@ -1011,7 +1031,7 @@
         mctx.fillStyle = "#ff4655"; mctx.beginPath(); mctx.arc(e.x * sc, e.z * sc, 3, 0, Math.PI * 2); mctx.fill();
       }
     }
-    mctx.save(); mctx.translate(px * sc, pz * sc); mctx.rotate(-yaw + Math.PI);
+    mctx.save(); mctx.translate(px * sc, pz * sc); mctx.rotate(yaw - Math.PI);
     mctx.fillStyle = "#00f5d4"; mctx.beginPath(); mctx.moveTo(0, -5); mctx.lineTo(-3.5, 4); mctx.lineTo(3.5, 4); mctx.closePath(); mctx.fill();
     mctx.restore();
   }
