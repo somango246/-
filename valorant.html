@@ -132,8 +132,23 @@
     display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 11;
   }
   .left-pad { display: flex; align-items: flex-end; gap: 8px; pointer-events: auto; }
-  .dpad {
-    display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px;
+  .joystick {
+    position: relative; width: 118px; height: 118px; border-radius: 50%;
+    border: 2px solid rgba(236,232,225,0.28); background: rgba(15,25,35,0.52);
+    backdrop-filter: blur(4px); touch-action: none; flex-shrink: 0;
+    box-shadow: inset 0 0 18px rgba(0,0,0,0.45);
+  }
+  .joy-ring {
+    position: absolute; inset: 16px; border-radius: 50%;
+    border: 1px dashed rgba(0,245,212,0.28); pointer-events: none;
+  }
+  .joy-knob {
+    position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+    border-radius: 50%; transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.92), rgba(0,245,212,0.82));
+    border: 2px solid rgba(255,255,255,0.65);
+    box-shadow: 0 4px 14px rgba(0,245,212,0.35);
+    pointer-events: none;
   }
   .ctrl-btn {
     border: 1px solid rgba(236,232,225,0.28); background: rgba(15,25,35,0.68);
@@ -268,11 +283,9 @@
 
     <div class="controls" id="controls">
       <div class="left-pad">
-        <div class="dpad">
-          <button class="ctrl-btn up-btn" id="btnUp">▲</button>
-          <button class="ctrl-btn left-btn" id="btnLeft">◀</button>
-          <button class="ctrl-btn right-btn" id="btnRight">▶</button>
-          <button class="ctrl-btn down-btn" id="btnDown">▼</button>
+        <div class="joystick" id="joystick" aria-label="이동 조이스틱">
+          <div class="joy-ring"></div>
+          <div class="joy-knob" id="joyKnob"></div>
         </div>
         <div class="ability-col">
           <button class="ctrl-btn ab-btn" id="btnSmoke"><b>Q</b>연막</button>
@@ -430,7 +443,7 @@
   // Game State
   let mode = "menu", allyScore = 0, enemyScore = 0, roundNum = 1, roundTimer = 90;
   let credits = 800, gunId = "classic", ammo = 12, reserve = 36, reloadCd = 0, fireCd = 0;
-  let hp = 100, shield = 25, px = 32, pz = 54, yaw = Math.PI, ads = false;
+  let hp = 100, shield = 25, px = 32, pz = 54, yaw = Math.PI, pitch = 0, ads = false;
   let smokeLeft = 1, flashLeft = 1, ultCharge = 0, ultActive = false, ultTimer = 0;
   let spikePlanted = false, spikeTimer = 28, spikeX = 0, spikeZ = 0, activeSite = null;
   let muzzleFlash = 0, hurtFlash = 0, hitFlash = 0, flashBlind = 0, killStreak = 0;
@@ -460,7 +473,7 @@
 
   function startRound(resetMatch = false) {
     if (resetMatch) { allyScore = 0; enemyScore = 0; roundNum = 1; credits = 800; gunId = "classic"; shield = 25; ultCharge = 0; }
-    px = 32; pz = 54; yaw = Math.PI; hp = 100; ads = false; ultActive = false; ultTimer = 0;
+    px = 32; pz = 54; yaw = Math.PI; pitch = 0; hp = 100; ads = false; ultActive = false; ultTimer = 0;
     const g = getGun(); ammo = g.mag; reserve = g.res; reloadCd = 0; fireCd = 0;
     smokeLeft = 1; flashLeft = 1; smokes = []; tracers = [];
     spikePlanted = false; spikeTimer = 28; roundTimer = 90; killStreak = 0;
@@ -629,27 +642,57 @@
     updateHud();
   }
 
-  // Input handlers
-  let dragId = null, lastDX = 0;
+  // Input handlers (both horizontal yaw & vertical pitch drag!)
+  let dragId = null, lastDX = 0, lastDY = 0;
   canvas.addEventListener("pointerdown", (e) => {
     if (mode !== "playing") return;
-    dragId = e.pointerId; lastDX = e.clientX;
+    dragId = e.pointerId; lastDX = e.clientX; lastDY = e.clientY;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
   canvas.addEventListener("pointermove", (e) => {
     if (dragId !== e.pointerId || mode !== "playing") return;
-    const dx = e.clientX - lastDX; lastDX = e.clientX;
-    yaw += dx * (ads ? 0.0042 : 0.0072);
+    const dx = e.clientX - lastDX, dy = e.clientY - lastDY;
+    lastDX = e.clientX; lastDY = e.clientY;
+    const sens = ads ? 0.0042 : 0.0072;
+    yaw += dx * sens;
+    pitch = Math.max(-0.42, Math.min(0.42, pitch - dy * sens * 0.85));
   });
   const endD = (e) => { if (dragId === e.pointerId) dragId = null; };
   canvas.addEventListener("pointerup", endD); canvas.addEventListener("pointercancel", endD);
 
-  function bindHold(id, k) {
-    const b = document.getElementById(id);
-    b.addEventListener("pointerdown", (e) => { e.preventDefault(); moveIn[k] = true; b.classList.add("pressed"); });
-    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => b.addEventListener(ev, () => { moveIn[k] = false; b.classList.remove("pressed"); }));
+  // Smooth 360° analog virtual joystick
+  let joyX = 0, joyY = 0, joyId = null;
+  const joystick = document.getElementById("joystick");
+  const joyKnob = document.getElementById("joyKnob");
+  const JOY_MAX = 36;
+  function updateJoy(clientX, clientY) {
+    const r = joystick.getBoundingClientRect();
+    const cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.5;
+    let dx = clientX - cx, dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > JOY_MAX) { dx = (dx / dist) * JOY_MAX; dy = (dy / dist) * JOY_MAX; }
+    joyKnob.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px))`;
+    joyX = dx / JOY_MAX;
+    joyY = -dy / JOY_MAX; // up = +1 forward
   }
-  bindHold("btnUp", "up"); bindHold("btnDown", "down"); bindHold("btnLeft", "left"); bindHold("btnRight", "right");
+  joystick.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    joyId = e.pointerId;
+    try { joystick.setPointerCapture(e.pointerId); } catch (_) {}
+    updateJoy(e.clientX, e.clientY);
+  });
+  joystick.addEventListener("pointermove", (e) => {
+    if (joyId !== e.pointerId) return;
+    e.preventDefault(); e.stopPropagation();
+    updateJoy(e.clientX, e.clientY);
+  });
+  const resetJoy = (e) => {
+    if (joyId !== e.pointerId) return;
+    joyId = null; joyX = 0; joyY = 0;
+    joyKnob.style.transform = "translate(-50%, -50%)";
+  };
+  joystick.addEventListener("pointerup", resetJoy);
+  joystick.addEventListener("pointercancel", resetJoy);
 
   const btnFire = document.getElementById("btnFire");
   btnFire.addEventListener("pointerdown", (e) => { e.preventDefault(); ensureAc(); fireHeld = true; btnFire.classList.add("pressed"); fireGun(); });
@@ -714,11 +757,11 @@
     }
     if (fireHeld && (getGun().auto || ultActive) && fireCd <= 0) fireGun();
 
-    // Movement with wall sliding collision
-    const fwd = (moveIn.up ? 1 : 0) - (moveIn.down ? 1 : 0);
-    const str = (moveIn.right ? 1 : 0) - (moveIn.left ? 1 : 0);
+    // Movement with wall sliding collision (analog joystick + PC WASD)
+    const fwd = Math.max(-1, Math.min(1, ((moveIn.up ? 1 : 0) - (moveIn.down ? 1 : 0)) + joyY));
+    const str = Math.max(-1, Math.min(1, ((moveIn.right ? 1 : 0) - (moveIn.left ? 1 : 0)) + joyX));
     const spd = ads ? 6.2 : 10.6;
-    if (fwd !== 0 || str !== 0) {
+    if (Math.abs(fwd) > 0.04 || Math.abs(str) > 0.04) {
       const sin = Math.sin(yaw), cos = Math.cos(yaw);
       const nx = px + (sin * fwd + cos * str) * spd * dt;
       const nz = pz + (cos * fwd - sin * str) * spd * dt;
@@ -776,7 +819,7 @@
   function draw() {
     const g = getGun(), zoom = ads ? g.zoom : 1.0;
     const fov = (Math.PI / 3.1) / zoom;
-    const halfH = H * 0.5;
+    const halfH = Math.max(H * 0.12, Math.min(H * 0.88, H * 0.5 + pitch * H * 0.58));
 
     // Bright sunny Ascent sky + clean floor
     const sky = ctx.createLinearGradient(0, 0, 0, halfH);
