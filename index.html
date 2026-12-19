@@ -15,15 +15,15 @@
   */
 
   :root {
-    --bg: #0b1020;
-    --ink: #f4f7ff;
-    --muted: rgba(244, 247, 255, 0.72);
+    --bg: #050812;
+    --ink: #eef4ff;
+    --muted: rgba(214, 228, 255, 0.64);
     --accent: #38f2b8;
-    --accent-2: #ffbe3b;
-    --danger: #ff4f6d;
+    --accent-2: #ffc84a;
+    --danger: #ff3e64;
     --zombie: #7dff4f;
-    --panel: rgba(14, 20, 40, 0.88);
-    --line: rgba(255, 255, 255, 0.14);
+    --panel: rgba(10, 14, 28, 0.9);
+    --line: rgba(173, 216, 255, 0.14);
   }
 
   * {
@@ -52,7 +52,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at 50% 25%, #172347 0%, #090d1a 70%);
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(56, 242, 184, 0.08) 0%, transparent 55%),
+      radial-gradient(circle at 50% 25%, #111b36 0%, #050812 72%);
   }
 
   .stage {
@@ -61,15 +63,24 @@
     height: 100%;
     max-width: 520px;
     overflow: hidden;
-    background: #0d1326;
+    background: #070b18;
+  }
+
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.65);
+    z-index: 3;
   }
 
   @media (min-width: 600px) {
     .stage {
       height: min(100dvh - 24px, 900px);
-      border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+      border-radius: 20px;
+      border: 1px solid rgba(173, 216, 255, 0.16);
+      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(56, 242, 184, 0.06);
     }
   }
 
@@ -106,29 +117,34 @@
   }
 
   .pill {
-    background: rgba(11, 16, 32, 0.72);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 5px 9px;
+    background: rgba(6, 10, 22, 0.68);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(173, 216, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.24);
+    border-radius: 10px;
+    padding: 5px 10px;
     display: flex;
     flex-direction: column;
-    min-width: 50px;
+    min-width: 52px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
   }
 
   .pill-label {
+    font-family: "JetBrains Mono", "Pretendard", sans-serif;
     font-size: 9px;
     color: var(--muted);
-    letter-spacing: 0.03em;
+    letter-spacing: 0.08em;
     font-weight: 600;
+    text-transform: uppercase;
   }
 
   .pill-val {
     font-family: "Barlow Condensed", "Pretendard", sans-serif;
-    font-size: 19px;
+    font-size: 20px;
     line-height: 1.05;
     font-weight: 700;
+    letter-spacing: 0.02em;
     color: var(--ink);
   }
 
@@ -536,16 +552,22 @@
   }
 
   .item-preview {
-    width: 74px;
-    height: 64px;
+    width: 100%;
+    height: 76px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 14px;
-    background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.24), rgba(56, 242, 184, 0.12) 65%, rgba(255, 255, 255, 0.08));
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    font-size: 36px;
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+    border-radius: 12px;
+    background:
+      radial-gradient(circle at 50% 62%, rgba(56, 242, 184, 0.14), rgba(10, 16, 32, 0.92) 72%);
+    border: 1px solid rgba(173, 216, 255, 0.2);
+    box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+  }
+  .item-preview canvas {
+    width: 96px;
+    height: 72px;
+    display: block;
   }
 
   .item-name { font-size: 14px; font-weight: 700; color: #fff; }
@@ -592,9 +614,15 @@
           </div>
         </div>
         <div class="hud-actions">
-          <button class="icon-btn" id="btnShopHud" aria-label="상점">🛒</button>
-          <button class="icon-btn" id="btnHome" aria-label="모드 선택">☰</button>
-          <button class="icon-btn" id="btnSound" aria-label="소리">🔊</button>
+          <button class="icon-btn" id="btnShopHud" aria-label="상점" title="상점">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          </button>
+          <button class="icon-btn" id="btnHome" aria-label="모드 선택" title="메뉴">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
+          <button class="icon-btn" id="btnSound" aria-label="소리" title="소리">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
         </div>
       </div>
 
@@ -626,39 +654,40 @@
 
     <!-- Start screen -->
     <div class="overlay" id="startOverlay">
-      <h1 class="game-title" id="startTitle">타워 점프</h1>
-      <p class="subtitle" id="startSub">네온 오비 타워를 끝까지 올라가 보세요<br>코인을 모아 스킨과 탈것도 장만해요!</p>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.26em;color:rgba(56,242,184,0.85);margin-bottom:6px;text-transform:uppercase;">NEON MEGACITY ASCENT</div>
+      <h1 class="game-title" id="startTitle" style="letter-spacing:0.06em;text-shadow:0 0 28px rgba(56,242,184,0.45),0 6px 24px rgba(0,0,0,0.6);">타워 점프</h1>
+      <p class="subtitle" id="startSub">끝없는 네온 메가타워를 돌파하세요.<br>스킨·탈것 아머리를 갖춰 최고 층에 도전!</p>
 
-      <div class="coin-banner">🪙 <span id="startCoins">0</span> 코인 보유</div>
+      <div class="coin-banner"><span style="color:#ffc84a;font-weight:800;">CR</span> <span id="startCoins">0</span></div>
 
       <div class="mode-switch">
         <button class="mode-btn active-normal" id="pickNormal">
-          <span>일반 모드</span>
-          <small>클래식 오비 점프</small>
+          <span>CLASSIC</span>
+          <small>네온 오비 상승</small>
         </button>
         <button class="mode-btn" id="pickZombie">
-          <span>좀비 모드</span>
-          <small>사격 · 총 업그레이드</small>
+          <span>ZOMBIE OPS</span>
+          <small>전술 사격 · 무기 진화</small>
         </button>
       </div>
 
       <div class="legend" id="legendNormal">
-        <div class="legend-item"><span class="swatch" style="background:#38f2b8"></span>일반 발판</div>
-        <div class="legend-item"><span class="swatch" style="background:#46a8ff"></span>움직이는 발판</div>
-        <div class="legend-item"><span class="swatch" style="background:#ffbe3b"></span>점프대 (2배!)</div>
-        <div class="legend-item"><span class="swatch" style="background:#ff5c77"></span>1회용 부서짐</div>
+        <div class="legend-item"><span class="swatch" style="background:#38f2b8"></span>표준 발판</div>
+        <div class="legend-item"><span class="swatch" style="background:#46a8ff"></span>이동 레일</div>
+        <div class="legend-item"><span class="swatch" style="background:#ffc84a"></span>부스터 패드</div>
+        <div class="legend-item"><span class="swatch" style="background:#ff3e64"></span>붕괴 발판</div>
       </div>
 
       <div class="legend hidden" id="legendZombie">
-        <div class="legend-item"><span class="swatch" style="background:#7dff4f"></span>좀비 처치 → 코인+XP</div>
-        <div class="legend-item"><span class="swatch" style="background:#ff4f6d"></span>FIRE 꾹 누르면 연사</div>
-        <div class="legend-item"><span class="swatch" style="background:#38f2b8"></span>총 Lv.1 → Lv.5 진화</div>
-        <div class="legend-item"><span class="swatch" style="background:#ffbe3b"></span>위에서 밟으면 스톰프!</div>
+        <div class="legend-item"><span class="swatch" style="background:#7dff4f"></span>좀비 제거 · 보상 획득</div>
+        <div class="legend-item"><span class="swatch" style="background:#ff3e64"></span>FIRE 홀드 연사</div>
+        <div class="legend-item"><span class="swatch" style="background:#38f2b8"></span>Lv.1 → Lv.5 무기 진화</div>
+        <div class="legend-item"><span class="swatch" style="background:#ffc84a"></span>공중 스톰프 처치</div>
       </div>
 
       <div class="btn-row">
-        <button class="shop-open-btn" id="btnShopStart">🛒 상점</button>
-        <button class="primary-btn" id="btnStart">바로 시작</button>
+        <button class="shop-open-btn" id="btnShopStart">상점 · 아머리</button>
+        <button class="primary-btn" id="btnStart">출격하기</button>
       </div>
       <div class="tip-line" id="startBestText">최고 기록을 만들어 보세요</div>
     </div>
@@ -892,6 +921,103 @@
   pickZombie.addEventListener("click", () => { mode = "zombie"; applyModeUI(); beep(220, 340, 0.09, "sawtooth", 0.06); });
   applyModeUI();
 
+  function renderItemPreviewCanvas(kind, item) {
+    const cv = document.createElement("canvas");
+    cv.width = 192;
+    cv.height = 144;
+    const pctx = cv.getContext("2d");
+    pctx.save();
+    pctx.scale(2, 2);
+    const cx = 48, by = 58;
+
+    // subtle platform pedestal
+    pctx.fillStyle = "rgba(56,242,184,0.22)";
+    roundRect(pctx, cx - 26, by, 52, 6, 3);
+    pctx.fill();
+    pctx.fillStyle = "rgba(56,242,184,0.65)";
+    pctx.fillRect(cx - 22, by, 44, 2);
+
+    if (kind === "skins") {
+      pctx.save();
+      pctx.translate(cx, by - 1);
+      if (item.id === "ice") { pctx.shadowColor = "#7ce8ff"; pctx.shadowBlur = 14; }
+      if (item.id === "gold") { pctx.shadowColor = "#ffc84a"; pctx.shadowBlur = 12; }
+      if (item.id === "ninja") { pctx.shadowColor = "#ff3e64"; pctx.shadowBlur = 10; }
+      // Flowing ribbon behind head
+      pctx.strokeStyle = item.band;
+      pctx.lineWidth = 3;
+      pctx.beginPath();
+      pctx.moveTo(-11, -35);
+      pctx.quadraticCurveTo(-22, -32, -26, -26);
+      pctx.stroke();
+      // Legs & boots
+      pctx.fillStyle = item.legs;
+      pctx.fillRect(-10, -11, 8, 11);
+      pctx.fillRect(2, -11, 8, 11);
+      // Torso jacket
+      pctx.fillStyle = item.torso;
+      roundRect(pctx, -13, -26, 26, 17, 4); pctx.fill();
+      pctx.fillStyle = item.trim;
+      pctx.fillRect(-13, -13, 26, 3);
+      pctx.fillStyle = "rgba(255,255,255,0.22)";
+      pctx.fillRect(-10, -24, 6, 11);
+      if (item.id === "muscle") {
+        pctx.fillStyle = "#94a3b8";
+        pctx.fillRect(-19, -23, 6, 10);
+        pctx.fillRect(-21, -25, 10, 4);
+        pctx.fillRect(-21, -15, 10, 4);
+      }
+      // Head & visor
+      pctx.fillStyle = item.head;
+      roundRect(pctx, -12, -42, 24, 18, 4); pctx.fill();
+      pctx.fillStyle = item.band;
+      pctx.fillRect(-12, -38, 24, 4);
+      if (item.id === "gold") {
+        pctx.fillStyle = "#ffc84a";
+        pctx.beginPath();
+        pctx.moveTo(-9, -42); pctx.lineTo(-6, -49); pctx.lineTo(0, -44); pctx.lineTo(6, -49); pctx.lineTo(9, -42);
+        pctx.closePath(); pctx.fill();
+      }
+      pctx.fillStyle = item.id === "ninja" ? "#ff3e64" : (item.id === "cyber" ? "#38f2b8" : "#0b1020");
+      pctx.fillRect(-4, -31, 4, 4);
+      pctx.fillRect(3, -31, 4, 4);
+      pctx.restore();
+    } else {
+      // Mount preview
+      pctx.save();
+      if (item.id === "none") {
+        pctx.strokeStyle = "rgba(255,255,255,0.35)";
+        pctx.lineWidth = 2;
+        pctx.beginPath(); pctx.arc(cx, by - 22, 14, 0, Math.PI * 2); pctx.stroke();
+        pctx.beginPath(); pctx.moveTo(cx - 10, by - 12); pctx.lineTo(cx + 10, by - 32); pctx.stroke();
+      } else if (item.id === "board") {
+        pctx.shadowColor = "#38f2b8"; pctx.shadowBlur = 12;
+        pctx.fillStyle = "#38f2b8"; roundRect(pctx, cx - 26, by - 14, 52, 8, 4); pctx.fill();
+        pctx.fillStyle = "#ffc84a";
+        pctx.beginPath(); pctx.arc(cx - 15, by - 5, 4.5, 0, Math.PI * 2); pctx.arc(cx + 15, by - 5, 4.5, 0, Math.PI * 2); pctx.fill();
+      } else if (item.id === "cloud") {
+        pctx.shadowColor = "#fff4cc"; pctx.shadowBlur = 14;
+        pctx.fillStyle = "rgba(255, 250, 232, 0.95)";
+        pctx.beginPath(); pctx.arc(cx - 13, by - 14, 10, 0, Math.PI * 2); pctx.arc(cx, by - 18, 14, 0, Math.PI * 2); pctx.arc(cx + 13, by - 14, 10, 0, Math.PI * 2); pctx.fill();
+      } else if (item.id === "jetpack") {
+        pctx.shadowColor = "#ff3e64"; pctx.shadowBlur = 12;
+        pctx.fillStyle = "#cbd5e1"; roundRect(pctx, cx - 18, by - 36, 12, 26, 4); pctx.fill(); roundRect(pctx, cx + 6, by - 36, 12, 26, 4); pctx.fill();
+        pctx.fillStyle = "#ff3e64"; pctx.fillRect(cx - 18, by - 18, 12, 5); pctx.fillRect(cx + 6, by - 18, 12, 5);
+        pctx.fillStyle = "#ffc84a"; pctx.beginPath(); pctx.moveTo(cx - 16, by - 10); pctx.lineTo(cx - 12, by - 1); pctx.lineTo(cx - 8, by - 10); pctx.fill();
+        pctx.beginPath(); pctx.moveTo(cx + 8, by - 10); pctx.lineTo(cx + 12, by - 1); pctx.lineTo(cx + 16, by - 10); pctx.fill();
+      } else if (item.id === "dragon") {
+        pctx.shadowColor = "#4ade80"; pctx.shadowBlur = 12;
+        pctx.fillStyle = "#16a34a"; roundRect(pctx, cx - 24, by - 22, 46, 15, 7); pctx.fill();
+        pctx.fillStyle = "#ffc84a"; pctx.fillRect(cx - 17, by - 17, 32, 4);
+        pctx.fillStyle = "#4ade80"; pctx.beginPath(); pctx.arc(cx + 22, by - 22, 9, 0, Math.PI * 2); pctx.fill();
+        pctx.fillStyle = "#fff"; pctx.fillRect(cx + 24, by - 25, 3, 3);
+      }
+      pctx.restore();
+    }
+    pctx.restore();
+    return cv;
+  }
+
   // Shop logic
   function renderShop() {
     updateCoinsUI();
@@ -913,9 +1039,9 @@
 
       const prev = document.createElement("div");
       prev.className = "item-preview";
-      prev.textContent = item.icon;
+      prev.appendChild(renderItemPreviewCanvas(shopTab, item));
       if (shopTab === "skins") {
-        prev.style.border = `2px solid ${item.torso}`;
+        prev.style.borderColor = item.torso;
       }
 
       const name = document.createElement("div");
@@ -1663,7 +1789,32 @@
       ctx.beginPath(); ctx.arc(s.x * W, sy, s.r, 0, Math.PI * 2); ctx.fill();
     }
 
-    ctx.strokeStyle = mode === "zombie" ? "rgba(125, 255, 79, 0.07)" : "rgba(56, 242, 184, 0.06)";
+    // Distant megacity parallax skyline
+    const skyScroll = (-cameraY * 0.08) % 240;
+    const bld = [
+      { x: 0.02, w: 0.14, h: 0.44 }, { x: 0.18, w: 0.11, h: 0.62 }, { x: 0.31, w: 0.16, h: 0.36 },
+      { x: 0.49, w: 0.12, h: 0.56 }, { x: 0.64, w: 0.17, h: 0.48 }, { x: 0.83, w: 0.15, h: 0.68 }
+    ];
+    for (const b of bld) {
+      const bx = Math.floor(b.x * W);
+      const bw = Math.floor(b.w * W);
+      const bh = Math.floor(b.h * H);
+      const byTop = H - bh + (skyScroll * 0.25);
+      ctx.fillStyle = mode === "zombie" ? "rgba(8, 22, 16, 0.55)" : "rgba(8, 13, 30, 0.62)";
+      ctx.fillRect(bx, byTop, bw, H);
+      ctx.fillStyle = mode === "zombie" ? "rgba(125, 255, 79, 0.07)" : "rgba(56, 242, 184, 0.06)";
+      ctx.fillRect(bx, byTop, 2, H);
+      // subtle lit tower windows
+      for (let wy = byTop + 18; wy < H; wy += 24) {
+        if (((wy + bx) % 48) < 20) {
+          ctx.fillStyle = mode === "zombie" ? "rgba(125, 255, 79, 0.08)" : "rgba(130, 200, 255, 0.09)";
+          ctx.fillRect(bx + 8, wy, bw - 16, 3);
+        }
+      }
+    }
+
+    // Subtle tower structural rails
+    ctx.strokeStyle = mode === "zombie" ? "rgba(125, 255, 79, 0.09)" : "rgba(56, 242, 184, 0.07)";
     ctx.lineWidth = 1;
     const gridOffset = ((-cameraY * 0.35) % 60 + 60) % 60;
     for (let x = 32; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
@@ -1672,25 +1823,48 @@
     ctx.save();
     ctx.translate(0, -cameraY);
 
-    // Platforms
+    // Sleek metallic neon-rail platforms
     for (const plat of platforms) {
       if (plat.broken) continue;
       const by = plat.y + plat.bounce * 5;
       let topColor = mode === "zombie" ? "#2de08b" : "#38f2b8";
-      let sideColor = mode === "zombie" ? "#117a49" : "#138c67";
-      if (plat.type === "move") { topColor = "#46a8ff"; sideColor = "#1d5fa3"; }
-      else if (plat.type === "spring") { topColor = "#ffbe3b"; sideColor = "#b8740e"; }
-      else if (plat.type === "fragile") { topColor = "#ff5c77"; sideColor = "#9e243a"; }
+      let chassisColor = "#0f172a";
+      if (plat.type === "move") { topColor = "#46a8ff"; chassisColor = "#0f213d"; }
+      else if (plat.type === "spring") { topColor = "#ffc84a"; chassisColor = "#2c1e06"; }
+      else if (plat.type === "fragile") { topColor = "#ff3e64"; chassisColor = "#2f0f19"; }
 
-      ctx.shadowColor = topColor; ctx.shadowBlur = 10;
-      ctx.fillStyle = sideColor; roundRect(ctx, plat.x, by + 4, plat.w, plat.h, 6); ctx.fill();
+      ctx.shadowColor = topColor; ctx.shadowBlur = 14;
+      ctx.fillStyle = chassisColor; roundRect(ctx, plat.x, by + 2, plat.w, plat.h, 4); ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.fillStyle = topColor; roundRect(ctx, plat.x, by, plat.w, plat.h - 4, 6); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.42)"; roundRect(ctx, plat.x + 6, by + 2, Math.max(10, plat.w - 12), 3, 2); ctx.fill();
-      if (plat.type === "spring") { ctx.fillStyle = "#fff5d6"; ctx.fillRect(plat.x + plat.w / 2 - 12, by - 5, 24, 5); }
+
+      // Glowing neon top deck
+      ctx.fillStyle = topColor; roundRect(ctx, plat.x, by, plat.w, 4.5, 2); ctx.fill();
+      // Subtle specular highlight
+      ctx.fillStyle = "rgba(255,255,255,0.58)"; ctx.fillRect(plat.x + 8, by + 1, Math.max(8, plat.w - 16), 1.5);
+      // Side rim edge
+      ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1;
+      roundRect(ctx, plat.x + 0.5, by + 2.5, plat.w - 1, plat.h - 1, 4); ctx.stroke();
+
+      if (plat.type === "fragile") {
+        // Diagonal hazard slashes
+        ctx.fillStyle = "rgba(255, 62, 100, 0.36)";
+        for (let sx = plat.x + 10; sx < plat.x + plat.w - 10; sx += 14) {
+          ctx.fillRect(sx, by + 6, 5, plat.h - 8);
+        }
+      }
+      if (plat.type === "move") {
+        ctx.fillStyle = "rgba(70, 168, 255, 0.55)";
+        ctx.fillRect(plat.x + 5, by + plat.h - 2, 10, 2);
+        ctx.fillRect(plat.x + plat.w - 15, by + plat.h - 2, 10, 2);
+      }
+      if (plat.type === "spring") {
+        ctx.fillStyle = "#ffe9a8";
+        roundRect(ctx, plat.x + plat.w / 2 - 14, by - 5, 28, 5, 2); ctx.fill();
+      }
       if (plat.floorNum > 0 && plat.floorNum % 10 === 0) {
-        ctx.fillStyle = "rgba(255,255,255,0.52)"; ctx.font = "700 11px Pretendard, sans-serif";
-        ctx.fillText(plat.floorNum + "F", plat.x + 6, by - 7);
+        ctx.fillStyle = "rgba(220,240,255,0.62)";
+        ctx.font = "700 10px 'JetBrains Mono', Pretendard, sans-serif";
+        ctx.fillText(plat.floorNum + "F", plat.x + 4, by - 8);
       }
     }
 
@@ -1763,15 +1937,27 @@
         ctx.shadowBlur = 16;
       }
 
+      // Flowing dynamic headband ribbon
+      const ribWave = Math.sin(t * 10) * 3;
+      const ribDir = player.facing >= 0 ? -1 : 1;
+      ctx.strokeStyle = skin.band;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ribDir * 11, -35);
+      ctx.quadraticCurveTo(ribDir * 22, -32 + ribWave, ribDir * 28, -26 - ribWave * 0.5);
+      ctx.stroke();
+
       // Legs
       ctx.fillStyle = skin.legs;
-      ctx.fillRect(-11, -10, 9, 10);
-      ctx.fillRect(2, -10, 9, 10);
-      // Torso
+      ctx.fillRect(-10, -10, 8, 10);
+      ctx.fillRect(2, -10, 8, 10);
+      // Torso jacket with crisp rim highlight
       ctx.fillStyle = skin.torso;
       roundRect(ctx, -13, -24, 26, 16, 4); ctx.fill();
       ctx.fillStyle = skin.trim;
-      ctx.fillRect(-13, -12, 26, 4);
+      ctx.fillRect(-13, -12, 26, 3);
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.fillRect(-11, -22, 6, 10);
       // Muscle dumbbell on back
       if (skin.id === "muscle") {
         ctx.fillStyle = "#94a3b8";
