@@ -361,6 +361,11 @@
         <button class="mode-tab" data-mode="deathmatch">⚡ 데스매치</button>
         <button class="mode-tab" data-mode="headshot">💀 헤드샷전</button>
       </div>
+      <div class="mode-tabs" id="mapTabs" style="margin-top:-6px;">
+        <button class="mode-tab active" data-map="ascent">🏛️ 어센트</button>
+        <button class="mode-tab" data-map="bind">🏜️ 바인드</button>
+        <button class="mode-tab" data-map="icebox">❄️ 아이스박스</button>
+      </div>
       <div class="stat-grid">
         <div class="stat-card"><b>🎯 헤드샷 판정</b>머리 적중 시 2.6배 · 밴달 원탭!</div>
         <div class="stat-card"><b>💨 전술 스킬</b>Q 연막탄 · E 섬광탄 · X 칼날 폭풍</div>
@@ -423,41 +428,156 @@
     { id: "operator", name: "OPERATOR", price: 4700, dmg: 150, hsMul: 2.2, mag: 5, res: 15, rate: 1.1, reload: 2.7, spread: 0.002, zoom: 2.8, auto: false, color: "#ffc84a" }
   ];
 
-  // Expansive 26 x 26 Ascent-inspired Valorant tactical map (104 x 104 world units, 2.6x larger!)
-  // 0 = floor, 1 = sandstone wall, 2 = radianite teal crate, 3 = mid slate archway, 4 = terracotta pillar
+  // 3 Distinct 26 x 26 Valorant Tactical Maps (104 x 104 world units)
+  // 0 = floor, 1 = main wall, 2 = radianite/container crate, 3 = archway/divider, 4 = accent pillar
   const MAP_N = 26, CELL = 4;
-  const MAP = [
-    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-    [1,0,0,0,0,0,0,0,0,0,3,0,0,0,0,3,0,0,0,0,0,0,0,0,0,1],
-    [1,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,1],
-    [1,0,0,0,0,0,0,1,1,0,0,0,4,4,0,0,0,1,1,0,0,0,0,0,0,1],
-    [1,0,0,2,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,2,0,0,1],
-    [1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1],
-    [1,0,0,0,0,0,0,0,0,0,0,2,0,0,2,0,0,0,0,0,0,0,0,0,0,1],
-    [1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1],
-    [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
-    [1,1,1,0,0,0,0,1,0,0,0,3,0,0,3,0,0,0,1,0,0,0,0,1,1,1],
-    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-    [1,0,0,4,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,4,0,0,1],
-    [1,0,0,4,0,0,0,0,0,2,0,0,4,4,0,0,2,0,0,0,0,0,4,0,0,1],
-    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-    [1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
-    [1,0,0,1,1,0,0,1,0,0,0,0,2,2,0,0,0,0,1,0,0,1,1,0,0,1],
-    [1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1],
-    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-    [1,0,0,0,0,2,0,0,0,3,0,0,0,0,0,0,3,0,0,0,2,0,0,0,0,1],
-    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-    [1,0,0,0,0,0,1,1,0,0,0,0,4,4,0,0,0,0,1,1,0,0,0,0,0,1],
-    [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
-    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
-  ];
-  const SITES = [
-    { name: "A", x: 18, z: 22 },
-    { name: "B", x: 86, z: 22 }
-  ];
+  const MAPS = {
+    ascent: {
+      name: "ASCENT",
+      sky: ["#1c3b63", "#4c84b8", "#cde4f5"],
+      floor: ["#464d59", "#2a303a"],
+      wall1: [212, 196, 168], wall2: [28, 168, 156], wall3: [88, 102, 122], wall4: [196, 126, 92],
+      cap2: "#00f5d4", cap4: "#ffc84a",
+      mmFloor: "#202b38", mm2: "#0d9488", mm3: "#4b5563", mm4: "#c27c5c",
+      spawn: { x: 52, z: 94, yaw: Math.PI },
+      sites: [{ name: "A", x: 18, z: 22 }, { name: "B", x: 86, z: 22 }],
+      enemies: [
+        { name: "JETT", x: 18, z: 24, patrol: 1 },
+        { name: "SAGE", x: 42, z: 34, patrol: -1 },
+        { name: "OMEN", x: 64, z: 42, patrol: 1 },
+        { name: "REYNA", x: 86, z: 24, patrol: -1 }
+      ],
+      dmSpots: [{ x: 18, z: 22 }, { x: 42, z: 34 }, { x: 52, z: 14 }, { x: 64, z: 42 }, { x: 86, z: 22 }, { x: 26, z: 54 }, { x: 78, z: 54 }],
+      grid: [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,3,0,0,0,0,3,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,1],
+        [1,0,0,0,0,0,0,1,1,0,0,0,4,4,0,0,0,1,1,0,0,0,0,0,0,1],
+        [1,0,0,2,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,2,0,0,1],
+        [1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,2,0,0,2,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1],
+        [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
+        [1,1,1,0,0,0,0,1,0,0,0,3,0,0,3,0,0,0,1,0,0,0,0,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,4,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,4,0,0,1],
+        [1,0,0,4,0,0,0,0,0,2,0,0,4,4,0,0,2,0,0,0,0,0,4,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+        [1,0,0,1,1,0,0,1,0,0,0,0,2,2,0,0,0,0,1,0,0,1,1,0,0,1],
+        [1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,2,0,0,0,3,0,0,0,0,0,0,3,0,0,0,2,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,1,1,0,0,0,0,4,4,0,0,0,0,1,1,0,0,0,0,0,1],
+        [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+      ]
+    },
+    bind: {
+      name: "BIND",
+      sky: ["#5c2d1f", "#c96f3a", "#f7d49c"],
+      floor: ["#7d5a3b", "#4f3623"],
+      wall1: [224, 178, 126], wall2: [18, 158, 152], wall3: [130, 86, 56], wall4: [204, 108, 62],
+      cap2: "#2dd4bf", cap4: "#fde68a",
+      mmFloor: "#3a291b", mm2: "#0d9488", mm3: "#8b5a3c", mm4: "#ea580c",
+      spawn: { x: 52, z: 92, yaw: Math.PI },
+      sites: [{ name: "A", x: 20, z: 24 }, { name: "B", x: 84, z: 24 }],
+      enemies: [
+        { name: "JETT", x: 20, z: 26, patrol: 1 },
+        { name: "SAGE", x: 30, z: 46, patrol: -1 },
+        { name: "OMEN", x: 74, z: 46, patrol: 1 },
+        { name: "REYNA", x: 84, z: 26, patrol: -1 }
+      ],
+      dmSpots: [{ x: 20, z: 24 }, { x: 28, z: 46 }, { x: 76, z: 46 }, { x: 84, z: 24 }, { x: 22, z: 72 }, { x: 82, z: 72 }, { x: 52, z: 14 }],
+      grid: [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,4,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,4,0,0,1],
+        [1,0,0,0,0,2,0,0,1,0,0,0,0,0,0,0,0,1,0,0,2,0,0,0,0,1],
+        [1,0,0,0,0,2,0,0,0,0,0,0,1,1,0,0,0,0,0,0,2,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,4,0,0,0,1,1,1,1,0,0,0,4,0,0,0,0,0,0,1],
+        [1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,1,1,0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,0,0,0,1],
+        [1,0,0,0,1,0,0,0,2,0,0,1,1,1,1,0,0,2,0,0,0,1,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,1],
+        [1,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,2,0,0,1,1,0,0,2,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+      ]
+    },
+    icebox: {
+      name: "ICEBOX",
+      sky: ["#0b1a2e", "#1e3a5f", "#8ec5e8"],
+      floor: ["#475569", "#1e293b"],
+      wall1: [168, 198, 224], wall2: [14, 165, 233], wall3: [51, 65, 85], wall4: [234, 179, 8],
+      cap2: "#7dd3fc", cap4: "#fef08a",
+      mmFloor: "#1e293b", mm2: "#0284c7", mm3: "#475569", mm4: "#eab308",
+      spawn: { x: 52, z: 94, yaw: Math.PI },
+      sites: [{ name: "A", x: 20, z: 22 }, { name: "B", x: 86, z: 26 }],
+      enemies: [
+        { name: "JETT", x: 20, z: 24, patrol: 1 },
+        { name: "SAGE", x: 46, z: 28, patrol: -1 },
+        { name: "OMEN", x: 64, z: 54, patrol: 1 },
+        { name: "REYNA", x: 86, z: 28, patrol: -1 }
+      ],
+      dmSpots: [{ x: 20, z: 22 }, { x: 46, z: 28 }, { x: 86, z: 26 }, { x: 64, z: 54 }, { x: 30, z: 58 }, { x: 52, z: 14 }, { x: 82, z: 68 }],
+      grid: [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,2,0,0,0,0,0,0,2,2,0,0,0,0,0,0,4,0,0,0,0,0,1],
+        [1,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,3,3,0,0,0,0,0,0,3,3,0,0,0,0,0,2,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1],
+        [1,0,0,4,0,0,0,0,0,0,2,0,0,0,2,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,2,0,0,0,2,0,0,0,0,0,0,4,0,0,0,1],
+        [1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,4,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],
+        [1,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,2,0,0,0,0,4,4,0,0,0,0,2,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,1],
+        [1,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+      ]
+    }
+  };
+  let mapId = "ascent";
+  let currentMap = MAPS.ascent;
+  let MAP = currentMap.grid;
+  let SITES = currentMap.sites;
+  function applyMap(id) {
+    mapId = MAPS[id] ? id : "ascent";
+    currentMap = MAPS[mapId];
+    MAP = currentMap.grid;
+    SITES = currentMap.sites;
+  }
 
   function isSolid(wx, wz) {
     const gx = Math.floor(wx / CELL), gz = Math.floor(wz / CELL);
@@ -531,12 +651,9 @@
   }
 
   function spawnEnemies() {
-    enemies = [
-      { name: "JETT", x: 18, z: 24, hp: 100, maxHp: 100, blind: 0, shootCd: 2.2, hitF: 0, patrol: 1 },
-      { name: "SAGE", x: 42, z: 34, hp: 100, maxHp: 100, blind: 0, shootCd: 2.6, hitF: 0, patrol: -1 },
-      { name: "OMEN", x: 64, z: 42, hp: 100, maxHp: 100, blind: 0, shootCd: 2.4, hitF: 0, patrol: 1 },
-      { name: "REYNA", x: 86, z: 24, hp: 100, maxHp: 100, blind: 0, shootCd: 2.1, hitF: 0, patrol: -1 }
-    ];
+    enemies = currentMap.enemies.map((e, i) => ({
+      name: e.name, x: e.x, z: e.z, hp: 100, maxHp: 100, blind: 0, shootCd: 2.1 + i * 0.2, hitF: 0, patrol: e.patrol
+    }));
   }
 
   function startRound(resetMatch = false) {
@@ -550,7 +667,7 @@
         credits = 2900; ownedGuns = new Set(["classic"]); gunId = "classic";
       }
     }
-    px = 52; pz = 94; yaw = Math.PI; pitch = 0; hp = 100; ads = false; ultActive = false; ultTimer = 0;
+    px = currentMap.spawn.x; pz = currentMap.spawn.z; yaw = currentMap.spawn.yaw; pitch = 0; hp = 100; ads = false; ultActive = false; ultTimer = 0;
     const g = getGun(); ammo = g.mag; reserve = g.res; reloadCd = 0; fireCd = 0;
     smokeLeft = 1; flashLeft = 1; smokes = []; tracers = [];
     spikePlanted = false; spikeTimer = 28; roundTimer = gameMode === "deathmatch" ? 180 : 90; killStreak = 0;
@@ -744,7 +861,7 @@
           if (gameMode === "deathmatch") {
             dmKills++;
             // Instant respawn enemy in opposite zone!
-            const spots = [{ x: 18, z: 22 }, { x: 42, z: 34 }, { x: 52, z: 14 }, { x: 64, z: 42 }, { x: 86, z: 22 }, { x: 26, z: 54 }, { x: 78, z: 54 }];
+            const spots = currentMap.dmSpots;
             const sp = spots[Math.floor(Math.random() * spots.length)];
             bestE.x = sp.x; bestE.z = sp.z; bestE.hp = 100; bestE.blind = 0; bestE.shootCd = 1.6;
             ammo = g.mag; reserve = g.res;
@@ -838,11 +955,19 @@
     deathmatch: "전 무기 무료 개방! 끝없이 리스폰되는 적을 먼저 <b>15킬</b>하면 승리해요.",
     headshot: "<b>헤드샷만 데미지!</b> 밴달·오퍼레이터 무료 지급 · 순수 에임 훈련 모드"
   };
-  document.querySelectorAll(".mode-tab").forEach((btn) => {
+  document.querySelectorAll("#modeTabs .mode-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       gameMode = btn.dataset.mode;
-      document.querySelectorAll(".mode-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("#modeTabs .mode-tab").forEach((b) => b.classList.toggle("active", b === btn));
       document.getElementById("modeDesc").innerHTML = MODE_DESCS[gameMode];
+    });
+  });
+
+  document.querySelectorAll("#mapTabs .mode-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyMap(btn.dataset.map);
+      document.querySelectorAll("#mapTabs .mode-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      showToast(`${currentMap.name} 맵 선택!`);
     });
   });
 
@@ -965,12 +1090,12 @@
     const wallScale = isPortrait ? 0.56 : 0.42;
     const halfH = Math.max(H * 0.12, Math.min(H * 0.88, H * 0.5 + pitch * H * 0.58));
 
-    // Bright sunny Ascent sky + clean floor
+    // Dynamic map sky + floor palette
     const sky = ctx.createLinearGradient(0, 0, 0, halfH);
-    sky.addColorStop(0, "#1c3b63"); sky.addColorStop(0.65, "#4c84b8"); sky.addColorStop(1, "#cde4f5");
+    sky.addColorStop(0, currentMap.sky[0]); sky.addColorStop(0.65, currentMap.sky[1]); sky.addColorStop(1, currentMap.sky[2]);
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, halfH);
     const flr = ctx.createLinearGradient(0, halfH, 0, H);
-    flr.addColorStop(0, "#464d59"); flr.addColorStop(1, "#2a303a");
+    flr.addColorStop(0, currentMap.floor[0]); flr.addColorStop(1, currentMap.floor[1]);
     ctx.fillStyle = flr; ctx.fillRect(0, halfH, W, H - halfH);
 
     const cols = Math.min(180, Math.max(96, Math.round(W / 3.2)));
@@ -994,13 +1119,13 @@
       const wallH = (H * (hit === 2 ? 1.55 : (hit === 4 ? 3.2 : 2.8))) / (pDist * zoom * wallScale + 0.001);
       const top = halfH - wallH * (hit === 2 ? 0.12 : 0.52);
       const shade = Math.max(0.32, Math.min(1.0, 1.0 - pDist / 110));
-      if (hit === 1) ctx.fillStyle = `rgb(${Math.round(212 * shade)},${Math.round(196 * shade)},${Math.round(168 * shade)})`;
-      else if (hit === 2) ctx.fillStyle = `rgb(${Math.round(28 * shade)},${Math.round(168 * shade)},${Math.round(156 * shade)})`;
-      else if (hit === 4) ctx.fillStyle = `rgb(${Math.round(196 * shade)},${Math.round(126 * shade)},${Math.round(92 * shade)})`;
-      else ctx.fillStyle = `rgb(${Math.round(88 * shade)},${Math.round(102 * shade)},${Math.round(122 * shade)})`;
+      if (hit === 1) ctx.fillStyle = `rgb(${Math.round(currentMap.wall1[0] * shade)},${Math.round(currentMap.wall1[1] * shade)},${Math.round(currentMap.wall1[2] * shade)})`;
+      else if (hit === 2) ctx.fillStyle = `rgb(${Math.round(currentMap.wall2[0] * shade)},${Math.round(currentMap.wall2[1] * shade)},${Math.round(currentMap.wall2[2] * shade)})`;
+      else if (hit === 4) ctx.fillStyle = `rgb(${Math.round(currentMap.wall4[0] * shade)},${Math.round(currentMap.wall4[1] * shade)},${Math.round(currentMap.wall4[2] * shade)})`;
+      else ctx.fillStyle = `rgb(${Math.round(currentMap.wall3[0] * shade)},${Math.round(currentMap.wall3[1] * shade)},${Math.round(currentMap.wall3[2] * shade)})`;
       ctx.fillRect(i * cw - 0.5, top, cw + 1, wallH);
       // Clean subtle top cap accent
-      ctx.fillStyle = hit === 2 ? "#00f5d4" : (hit === 4 ? "#ffc84a" : "rgba(255,255,255,0.12)");
+      ctx.fillStyle = hit === 2 ? currentMap.cap2 : (hit === 4 ? currentMap.cap4 : "rgba(255,255,255,0.12)");
       ctx.fillRect(i * cw - 0.5, top, cw + 1, 2);
     }
 
@@ -1136,7 +1261,7 @@
     const sc = 128 / (MAP_N * CELL);
     for (let z = 0; z < MAP_N; z++) {
       for (let x = 0; x < MAP_N; x++) {
-        mctx.fillStyle = MAP[z][x] === 0 ? "#202b38" : (MAP[z][x] === 2 ? "#0d9488" : (MAP[z][x] === 4 ? "#c27c5c" : "#4b5563"));
+        mctx.fillStyle = MAP[z][x] === 0 ? currentMap.mmFloor : (MAP[z][x] === 2 ? currentMap.mm2 : (MAP[z][x] === 4 ? currentMap.mm4 : currentMap.mm3));
         mctx.fillRect(x * CELL * sc, z * CELL * sc, CELL * sc + 0.5, CELL * sc + 0.5);
       }
     }
