@@ -681,6 +681,12 @@
     c.closePath();
   }
 
+  // Load AAA Panoramic Skyboxes & Transparent Character/Zombie Sprites
+  const imgBgExplore = new Image(); imgBgExplore.src = "assets/bg-explore.jpg";
+  const imgBgZombie = new Image(); imgBgZombie.src = "assets/bg-zombie.jpg";
+  const imgZombie = new Image(); imgZombie.src = "assets/zombie.png";
+  const imgHero = new Image(); imgHero.src = "assets/hero.png";
+
   // Procedural Web Audio SFX (growl, hurt grunt, death crunch, gunshot, footsteps)
   let audioCtx = null;
   function ensureAudio() {
@@ -1205,6 +1211,26 @@
     else { sky.addColorStop(0, altRatio > 0.6 ? "#1b3f73" : "#2764a6"); sky.addColorStop(0.65, "#6aa8d8"); sky.addColorStop(1, "#d5ecf8"); }
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
 
+    // 360° Scrolling Panoramic Skybox Backdrop!
+    const bgImg = mode === "zombie" ? imgBgZombie : imgBgExplore;
+    if (bgImg.complete && bgImg.naturalWidth > 0) {
+      const drawH = Math.max(horizonY + 130, H * 0.62);
+      const drawW = drawH * (bgImg.naturalWidth / bgImg.naturalHeight);
+      const pan = (((yaw / (Math.PI * 2)) % 1) + 1) % 1;
+      const offsetX = -pan * drawW;
+      ctx.save();
+      ctx.globalAlpha = mode === "zombie" ? 0.94 : 0.96;
+      ctx.drawImage(bgImg, offsetX, 0, drawW, drawH);
+      ctx.drawImage(bgImg, offsetX + drawW, 0, drawW, drawH);
+      if (offsetX + drawW < W) ctx.drawImage(bgImg, offsetX + drawW * 2, 0, drawW, drawH);
+      // Soft atmospheric horizon mist blend into terrain
+      const mist = ctx.createLinearGradient(0, horizonY - 40, 0, horizonY + 95);
+      mist.addColorStop(0, "rgba(0,0,0,0)");
+      mist.addColorStop(1, mode === "zombie" ? "rgba(38,66,58,0.65)" : "rgba(182,218,240,0.45)");
+      ctx.fillStyle = mist; ctx.fillRect(0, horizonY - 40, W, 140);
+      ctx.restore();
+    }
+
     // Soft atmospheric alpine sun / misty moon
     const sunX = W * 0.5 - Math.sin(yaw) * W * 0.45;
     const sg = ctx.createRadialGradient(sunX, horizonY * 0.55, 8, sunX, horizonY * 0.55, 118);
@@ -1268,28 +1294,28 @@
         ctx.beginPath(); ctx.ellipse(p.x, p.y, r * Math.max(0.35, Math.abs(Math.cos(d.phase))), r, 0, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
       } else if (o.k === "zombie") {
-        // High-detail zombie silhouette inspired by realistic survival references
-        const sc = p.s * (d.brute ? 0.062 : 0.047);
-        const sway = Math.sin(t * 7 + d.x) * 3;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.scale(sc, sc);
-        ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#2b2f36"; roundRect(ctx, -10, -18, 8, 18, 2); c_f(ctx); roundRect(ctx, 2, -18, 8, 18, 2); c_f(ctx);
-        // Tattered olive/dark trench coat
-        ctx.fillStyle = d.hitFlash > 0 ? "#ffffff" : (d.brute ? "#2d3b28" : "#3a4033");
-        ctx.beginPath(); ctx.moveTo(-14, -44); ctx.lineTo(14, -44); ctx.lineTo(16, -16); ctx.lineTo(6, -19); ctx.lineTo(0, -14); ctx.lineTo(-7, -19); ctx.lineTo(-16, -16); ctx.closePath(); ctx.fill();
-        // Exposed dark rib-cage / wound
-        ctx.fillStyle = d.hitFlash > 0 ? "#fff" : "#4a1720"; ctx.fillRect(-5, -36, 10, 10);
-        // Outstretched reaching arms
-        ctx.fillStyle = d.hitFlash > 0 ? "#fff" : "#829c76";
-        roundRect(ctx, -23, -41 + sway * 0.4, 10, 6, 2); ctx.fill(); roundRect(ctx, 13, -41 - sway * 0.4, 10, 6, 2); ctx.fill();
-        // Pale gray-green head + sunken glowing eyes
-        ctx.fillStyle = d.hitFlash > 0 ? "#fff" : (d.brute ? "#6a825c" : "#8ca181");
-        roundRect(ctx, -11, -66, 22, 24, 6); ctx.fill();
-        ctx.fillStyle = "#090d16"; ctx.fillRect(-7, -58, 5, 5); ctx.fillRect(2, -58, 5, 5);
-        ctx.fillStyle = d.brute ? "#ff3e64" : "#84ff4f"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 9;
-        ctx.fillRect(-6, -57, 3, 3); ctx.fillRect(3, -57, 3, 3); ctx.shadowBlur = 0;
-        ctx.fillStyle = "#2b0d12"; ctx.fillRect(-5, -48, 10, 3);
-        if (d.hp < d.maxHp) { ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(-14, -76, 28, 5); ctx.fillStyle = "#ff3e64"; ctx.fillRect(-13, -75, Math.max(2, 26 * (d.hp / d.maxHp)), 3); }
+        // High-res illustrated zombie sprite with walking sway, brute scale & hit-flash!
+        const hPx = Math.max(20, p.s * (d.brute ? 4.4 : 3.45));
+        const sway = Math.sin(t * 6.5 + d.x) * 0.055;
+        ctx.save(); ctx.translate(p.x, p.y);
+        ctx.fillStyle = "rgba(0,0,0,0.42)"; ctx.beginPath(); ctx.ellipse(0, 0, hPx * 0.24, Math.max(2.5, hPx * 0.06), 0, 0, Math.PI * 2); ctx.fill();
+        ctx.rotate(sway);
+        if (imgZombie.complete && imgZombie.naturalWidth > 0) {
+          const wPx = hPx * (imgZombie.naturalWidth / imgZombie.naturalHeight);
+          if (d.hitFlash > 0) { ctx.filter = "brightness(2.8)"; }
+          else if (d.brute) { ctx.filter = "hue-rotate(-18deg) saturate(1.35) brightness(0.92)"; }
+          ctx.drawImage(imgZombie, -wPx * 0.5, -hPx, wPx, hPx);
+          ctx.filter = "none";
+        } else {
+          ctx.fillStyle = d.hitFlash > 0 ? "#fff" : "#78c85a";
+          ctx.fillRect(-hPx * 0.2, -hPx, hPx * 0.4, hPx);
+        }
+        ctx.rotate(-sway);
+        if (d.hp < d.maxHp) {
+          const bw = Math.max(26, hPx * 0.5);
+          ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.fillRect(-bw * 0.5, -hPx - 10, bw, 5);
+          ctx.fillStyle = "#ff3e64"; ctx.fillRect(-bw * 0.5 + 1, -hPx - 9, Math.max(2, (bw - 2) * (d.hp / d.maxHp)), 3);
+        }
         ctx.restore();
       } else if (o.k === "bullet") {
         ctx.shadowColor = d.color; ctx.shadowBlur = 10; ctx.fillStyle = d.color;
@@ -1310,7 +1336,18 @@
         if (mount.id === "board") { ctx.fillStyle = "#38f2b8"; roundRect(ctx, -20, -6, 40, 6, 3); ctx.fill(); }
         else if (mount.id === "cloud") { ctx.fillStyle = "#fff8e8"; ctx.beginPath(); ctx.arc(-11, -3, 8, 0, Math.PI * 2); ctx.arc(0, -5, 11, 0, Math.PI * 2); ctx.arc(11, -3, 8, 0, Math.PI * 2); ctx.fill(); }
         else if (mount.id === "dragon") { ctx.fillStyle = "#16a34a"; roundRect(ctx, -20, -10, 40, 12, 6); ctx.fill(); ctx.fillStyle = "#ffc84a"; ctx.fillRect(-14, -6, 28, 3); }
-        drawCyberRunner3D(ctx, getSkin(), { t, moving: moveIn.up || moveIn.down || moveIn.left || moveIn.right, runPhase, inAir, back: true, mountId: mount.id });
+        if (imgHero.complete && imgHero.naturalWidth > 0) {
+          const skin = getSkin();
+          const moving = moveIn.up || moveIn.down || moveIn.left || moveIn.right;
+          const bob = moving ? Math.abs(Math.sin(runPhase)) * 6 : 0;
+          const hHero = 112;
+          const wHero = hHero * (imgHero.naturalWidth / imgHero.naturalHeight);
+          ctx.shadowColor = skin.torso; ctx.shadowBlur = 14;
+          ctx.drawImage(imgHero, -wHero * 0.5, -hHero - bob, wHero, hHero);
+          ctx.shadowBlur = 0;
+        } else {
+          drawCyberRunner3D(ctx, getSkin(), { t, moving: moveIn.up || moveIn.down || moveIn.left || moveIn.right, runPhase, inAir, back: true, mountId: mount.id });
+        }
         ctx.restore();
       }
     } else if (mode === "zombie") {
