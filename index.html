@@ -13,8 +13,7 @@
     --accent-2: #ffc84a;
     --danger: #ff3e64;
     --zombie: #7dff4f;
-    --panel: rgba(10, 20, 34, 0.76);
-    --line: rgba(255, 255, 255, 0.2);
+    --line: rgba(255, 255, 255, 0.22);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body {
@@ -40,7 +39,14 @@
       box-shadow: 0 32px 96px rgba(0, 0, 0, 0.72);
     }
   }
-  canvas { display: block; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* Damage Red Vignette */
+  .damage-flash {
+    position: absolute; inset: 0; pointer-events: none; z-index: 9;
+    background: radial-gradient(circle, rgba(255,40,70,0) 45%, rgba(255,30,60,0.68) 100%);
+    opacity: 0; transition: opacity 0.12s ease-out;
+  }
 
   /* HUD */
   .hud {
@@ -48,90 +54,121 @@
     display: flex; flex-direction: column; gap: 6px; pointer-events: none; z-index: 5;
   }
   .hud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-  .hud-stats { display: flex; gap: 5px; flex-wrap: nowrap; }
+  .hud-stats { display: flex; gap: 5px; }
   .pill {
     background: rgba(8, 18, 32, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px;
-    display: flex; flex-direction: column; min-width: 52px;
+    border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px;
+    display: flex; flex-direction: column; min-width: 48px;
   }
-  .pill-label { font-family: "JetBrains Mono", sans-serif; font-size: 9px; color: var(--muted); letter-spacing: 0.08em; font-weight: 700; }
-  .pill-val { font-family: "Barlow Condensed", "Pretendard", sans-serif; font-size: 19px; line-height: 1.05; font-weight: 700; }
+  .pill-label { font-family: "JetBrains Mono", monospace; font-size: 8.5px; color: var(--muted); letter-spacing: 0.08em; font-weight: 700; }
+  .pill-val { font-family: "Barlow Condensed", "Pretendard", sans-serif; font-size: 18px; line-height: 1.05; font-weight: 700; }
   .pill-val.accent { color: var(--accent); }
   .pill-val.gold { color: var(--accent-2); }
 
   .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-  .hud-actions { display: flex; gap: 5px; pointer-events: auto; }
+  .hud-actions { display: flex; gap: 4px; pointer-events: auto; }
   .icon-btn {
-    width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line);
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
     background: rgba(8, 18, 32, 0.64); backdrop-filter: blur(10px); color: #fff;
     display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
   }
   .icon-btn:active { transform: scale(0.92); }
   .minimap {
-    width: 74px; height: 74px; border-radius: 50%;
+    width: 72px; height: 72px; border-radius: 50%;
     border: 1.5px solid rgba(255, 255, 255, 0.35);
     background: rgba(8, 18, 32, 0.65); overflow: hidden;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
   }
   .biome-tag {
     align-self: flex-start;
-    padding: 4px 10px; border-radius: 999px;
+    padding: 3px 9px; border-radius: 999px;
     background: rgba(8, 18, 32, 0.62); border: 1px solid rgba(255, 255, 255, 0.22);
-    font-size: 11px; font-weight: 700; color: #e8f5ff; backdrop-filter: blur(8px);
+    font-size: 10.5px; font-weight: 700; color: #e8f5ff; backdrop-filter: blur(8px);
   }
 
+  /* Zombie Ops HP Bar & Weapon XP */
   .zombie-bar {
     display: flex; align-items: center; gap: 8px;
-    background: rgba(12, 24, 16, 0.72); border: 1px solid rgba(125, 255, 79, 0.3);
-    border-radius: 10px; padding: 5px 10px;
+    background: rgba(10, 20, 18, 0.78); border: 1px solid rgba(125, 255, 79, 0.34);
+    border-radius: 11px; padding: 6px 10px; backdrop-filter: blur(8px);
   }
-  .hp-hearts { font-size: 12px; letter-spacing: 1px; white-space: nowrap; }
+  .hp-wrap { flex: 1.1; min-width: 0; }
+  .hp-top { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 800; color: #fff; margin-bottom: 2px; }
+  .hp-track { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; }
+  .hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #84cc16); transition: width 0.14s ease-out; }
   .gun-wrap { flex: 1; min-width: 0; }
-  .gun-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--zombie); margin-bottom: 2px; }
+  .gun-top { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 700; color: var(--zombie); margin-bottom: 2px; }
   .xp-track { height: 5px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; }
   .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7dff4f, #38f2b8); }
-  .kill-badge { font-family: "Barlow Condensed", sans-serif; font-size: 15px; font-weight: 700; color: var(--zombie); white-space: nowrap; }
+  .kill-badge { font-family: "Barlow Condensed", sans-serif; font-size: 16px; font-weight: 700; color: var(--zombie); white-space: nowrap; }
 
-  /* Controls */
+  /* Ergonomic Mobile FPS Controls */
   .controls {
-    position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom));
+    position: absolute; left: 14px; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom));
     display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 6;
   }
+  .left-pad { display: flex; align-items: flex-end; gap: 10px; pointer-events: auto; }
   .dpad {
-    display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px); gap: 5px; pointer-events: auto;
+    display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 44px); gap: 4px;
   }
   .ctrl-btn {
-    width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.28);
-    background: rgba(8, 18, 32, 0.56); backdrop-filter: blur(8px); color: #fff;
+    border-radius: 13px; border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(8, 18, 32, 0.52); backdrop-filter: blur(8px); color: #fff;
     font-size: 16px; font-weight: 800; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
   }
-  .ctrl-btn:active, .ctrl-btn.pressed { transform: scale(0.92); background: rgba(56,242,184,0.28); border-color: var(--accent); }
+  .ctrl-btn:active, .ctrl-btn.pressed { transform: scale(0.92); background: rgba(56,242,184,0.32); border-color: var(--accent); }
   .up-btn { grid-column: 2; grid-row: 1; }
   .left-btn { grid-column: 1; grid-row: 2; }
-  .down-btn { grid-column: 2; grid-row: 2; }
   .right-btn { grid-column: 3; grid-row: 2; }
+  .down-btn { grid-column: 2; grid-row: 3; }
 
-  .action-col { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto; }
+  .run-btn {
+    width: 52px; height: 52px; border-radius: 50%;
+    font-family: "JetBrains Mono", monospace; font-size: 10.5px; letter-spacing: 0.04em;
+    border-color: rgba(255,200,74,0.58); background: rgba(255,200,74,0.18); color: #ffe399;
+  }
+  .run-btn.active { background: rgba(255,200,74,0.48); border-color: #ffc84a; color: #fff; box-shadow: 0 0 14px rgba(255,200,74,0.45); }
+
+  .right-pad { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: auto; }
   .cam-row { display: flex; gap: 6px; }
   .cam-btn { width: 42px; height: 34px; border-radius: 10px; font-size: 15px; }
-  .action-row { display: flex; gap: 8px; }
-  .jump-btn {
-    width: 72px; height: 58px; border-radius: 14px;
-    font-family: "Barlow Condensed", sans-serif; font-size: 17px; letter-spacing: 0.08em;
-    border-color: rgba(56,242,184,0.65); background: rgba(56,242,184,0.2);
-  }
+  .action-cluster { display: flex; align-items: flex-end; gap: 10px; }
   .fire-btn {
-    width: 66px; height: 58px; border-radius: 14px;
-    font-family: "Barlow Condensed", sans-serif; font-size: 17px; letter-spacing: 0.08em;
-    border-color: rgba(255,62,100,0.7); background: rgba(255,62,100,0.22);
+    width: 76px; height: 76px; border-radius: 50%;
+    font-family: "Barlow Condensed", sans-serif; font-size: 20px; letter-spacing: 0.06em;
+    border: 2px solid rgba(255,62,100,0.8); background: rgba(255,62,100,0.28);
+    box-shadow: 0 0 20px rgba(255,62,100,0.25);
   }
-  .fire-btn.pressed { background: rgba(255,62,100,0.52); }
+  .fire-btn.pressed { background: rgba(255,62,100,0.62); }
+  .jump-btn {
+    width: 62px; height: 62px; border-radius: 50%;
+    font-family: "Barlow Condensed", sans-serif; font-size: 16px; letter-spacing: 0.06em;
+    border: 2px solid rgba(56,242,184,0.72); background: rgba(56,242,184,0.22);
+  }
+
+  /* FPS Crosshair */
+  .crosshair {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 28px; height: 28px; pointer-events: none; z-index: 7;
+  }
+  .crosshair::before, .crosshair::after {
+    content: ""; position: absolute; background: rgba(255,255,255,0.92);
+    box-shadow: 0 0 6px rgba(0,0,0,0.65); border-radius: 2px; transition: background 0.08s;
+  }
+  .crosshair::before { left: 13px; top: 3px; width: 2px; height: 22px; }
+  .crosshair::after { top: 13px; left: 3px; height: 2px; width: 22px; }
+  .crosshair-dot {
+    position: absolute; left: 12px; top: 12px; width: 4px; height: 4px;
+    border-radius: 50%; background: #38f2b8; box-shadow: 0 0 6px #38f2b8;
+  }
+  .crosshair.hit::before, .crosshair.hit::after { background: #ff3e64; }
+  .crosshair.hit .crosshair-dot { background: #ff3e64; box-shadow: 0 0 10px #ff3e64; }
 
   .zone-toast {
-    position: absolute; top: max(92px, calc(env(safe-area-inset-top) + 84px)); left: 50%;
+    position: absolute; top: max(112px, calc(env(safe-area-inset-top) + 104px)); left: 50%;
     transform: translateX(-50%) translateY(-8px);
-    background: rgba(8,18,32,0.82); border: 1px solid rgba(56,242,184,0.5);
+    background: rgba(8,18,32,0.84); border: 1px solid rgba(56,242,184,0.5);
     color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
     opacity: 0; pointer-events: none; transition: all 0.2s ease; white-space: nowrap; z-index: 8;
   }
@@ -171,20 +208,20 @@
     background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); font-size: 11px; text-align: left;
   }
   .swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-  .btn-row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .btn-row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
   .primary-btn {
-    height: 50px; padding: 0 30px; border-radius: 13px; border: none;
-    background: var(--accent); color: #042117; font-size: 16px; font-weight: 800; cursor: pointer;
+    height: 48px; padding: 0 26px; border-radius: 13px; border: none;
+    background: var(--accent); color: #042117; font-size: 15px; font-weight: 800; cursor: pointer;
     box-shadow: 0 5px 0 #138c67, 0 12px 28px rgba(56,242,184,0.28);
   }
   .primary-btn.zombie-btn { background: var(--zombie); color: #0d2103; box-shadow: 0 5px 0 #489417; }
   .shop-open-btn {
-    height: 50px; padding: 0 16px; border-radius: 13px; border: 1.5px solid rgba(255,200,74,0.58);
-    background: rgba(255,200,74,0.16); color: #ffe399; font-size: 14px; font-weight: 700; cursor: pointer;
+    height: 48px; padding: 0 14px; border-radius: 13px; border: 1.5px solid rgba(255,200,74,0.58);
+    background: rgba(255,200,74,0.16); color: #ffe399; font-size: 13px; font-weight: 700; cursor: pointer;
   }
   .tip-line { margin-top: 12px; font-size: 11px; color: var(--muted); }
 
-  /* Shop */
+  /* Shop & Settings Overlay */
   .shop-overlay {
     position: absolute; inset: 0; background: rgba(7, 14, 26, 0.96); z-index: 15;
     display: flex; flex-direction: column;
@@ -207,6 +244,29 @@
     flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px; padding-bottom: 10px; -webkit-overflow-scrolling: touch;
   }
+  .settings-list {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px;
+  }
+  .setting-row {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px; padding: 13px 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .setting-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .setting-label { font-size: 14px; font-weight: 700; color: #fff; }
+  .setting-val { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--accent); font-weight: 700; }
+  .setting-sub { font-size: 11px; color: var(--muted); }
+  .setting-slider { width: 100%; accent-color: var(--accent); height: 6px; cursor: pointer; }
+  .seg-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg-btn {
+    height: 36px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .seg-btn.active { background: rgba(56,242,184,0.22); border-color: var(--accent); color: #fff; }
+  .toggle-btn {
+    height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.08); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .toggle-btn.on { background: rgba(56,242,184,0.22); border-color: var(--accent); color: #38f2b8; }
   .item-card {
     background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.14); border-radius: 14px;
     padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
@@ -234,6 +294,7 @@
 <div class="app">
   <div class="stage" id="stage">
     <canvas id="game"></canvas>
+    <div class="damage-flash" id="damageFlash"></div>
 
     <div class="hud">
       <div class="hud-row">
@@ -257,22 +318,32 @@
 
         <div class="hud-right">
           <div class="hud-actions">
+            <button class="icon-btn" id="btnViewHud" aria-label="시점 전환" title="1인칭/3인칭 전환" style="font-size:10.5px;font-weight:800;font-family:'JetBrains Mono',monospace;">3P</button>
             <button class="icon-btn" id="btnShopHud" aria-label="상점" title="상점">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </button>
+            <button class="icon-btn" id="btnSettingsHud" aria-label="설정" title="설정">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <button class="icon-btn" id="btnFullscreenHud" aria-label="전체화면" title="전체화면">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
             </button>
             <button class="icon-btn" id="btnHome" aria-label="메뉴" title="메뉴">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
             </button>
             <button class="icon-btn" id="btnSound" aria-label="소리" title="소리">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
             </button>
           </div>
-          <canvas class="minimap" id="minimap" width="148" height="148"></canvas>
+          <canvas class="minimap" id="minimap" width="144" height="144"></canvas>
         </div>
       </div>
 
       <div class="zombie-bar hidden" id="zombieHud">
-        <div class="hp-hearts" id="hpHearts">❤️❤️❤️</div>
+        <div class="hp-wrap">
+          <div class="hp-top"><span>HP</span><span id="hpText">100 / 100</span></div>
+          <div class="hp-track"><div class="hp-fill" id="hpFill"></div></div>
+        </div>
         <div class="gun-wrap">
           <div class="gun-top"><span id="gunName">Lv.1 피스톨</span><span id="gunXpText">0/3</span></div>
           <div class="xp-track"><div class="xp-fill" id="gunXpFill"></div></div>
@@ -281,21 +352,26 @@
       </div>
     </div>
 
+    <div class="crosshair hidden" id="crosshair"><span class="crosshair-dot"></span></div>
     <div class="zone-toast" id="zoneToast"></div>
 
     <div class="controls">
-      <div class="dpad">
-        <button class="ctrl-btn up-btn" id="btnUp" aria-label="앞으로">▲</button>
-        <button class="ctrl-btn left-btn" id="btnLeft" aria-label="왼쪽">◀</button>
-        <button class="ctrl-btn down-btn" id="btnDown" aria-label="뒤로">▼</button>
-        <button class="ctrl-btn right-btn" id="btnRight" aria-label="오른쪽">▶</button>
+      <div class="left-pad">
+        <div class="dpad">
+          <button class="ctrl-btn up-btn" id="btnUp" aria-label="앞으로">▲</button>
+          <button class="ctrl-btn left-btn" id="btnLeft" aria-label="왼쪽">◀</button>
+          <button class="ctrl-btn right-btn" id="btnRight" aria-label="오른쪽">▶</button>
+          <button class="ctrl-btn down-btn" id="btnDown" aria-label="뒤로">▼</button>
+        </div>
+        <button class="ctrl-btn run-btn" id="btnRun" aria-label="달리기">RUN</button>
       </div>
-      <div class="action-col">
+
+      <div class="right-pad">
         <div class="cam-row">
           <button class="ctrl-btn cam-btn" id="btnCamL" aria-label="시점 왼쪽">↺</button>
           <button class="ctrl-btn cam-btn" id="btnCamR" aria-label="시점 오른쪽">↻</button>
         </div>
-        <div class="action-row">
+        <div class="action-cluster">
           <button class="ctrl-btn fire-btn hidden" id="btnFire" aria-label="발사">FIRE</button>
           <button class="ctrl-btn jump-btn" id="btnJump" aria-label="점프">JUMP</button>
         </div>
@@ -304,9 +380,9 @@
 
     <!-- Start Overlay -->
     <div class="overlay" id="startOverlay">
-      <div class="eyebrow">3D OPEN WORLD EXPLORER</div>
+      <div class="eyebrow">3D OPEN WORLD FPS · RPG</div>
       <h1 class="game-title" id="startTitle">하이랜드 3D</h1>
-      <p class="subtitle">끝없이 펼쳐진 초원·호수·바위 산악 지대·설산 정상을<br>360° 자유롭게 걸으며 탐험하세요!</p>
+      <p class="subtitle">초원·호수·바위 산악 지대·설산 정상을<br>터치 드래그 360° & 1인칭/3인칭으로 탐험하세요!</p>
       <div class="coin-banner">CR <span id="startCoins">0</span></div>
 
       <div class="mode-switch">
@@ -316,28 +392,111 @@
         </button>
         <button class="mode-btn" id="pickZombie">
           <span>ZOMBIE OPS</span>
-          <small>야생 좀비 토벌</small>
+          <small>1P/3P 좀비 토벌</small>
         </button>
       </div>
 
       <div class="legend" id="legendNormal">
-        <div class="legend-item"><span class="swatch" style="background:#4ca35a"></span>초원 평지 · 언덕 탐험</div>
-        <div class="legend-item"><span class="swatch" style="background:#f1f5f9"></span>설산 정상 등반 (고도↑)</div>
-        <div class="legend-item"><span class="swatch" style="background:#38bdf8"></span>호숫가 · 산림 소나무</div>
-        <div class="legend-item"><span class="swatch" style="background:#ffc84a"></span>↺ ↻ / Q·E 카메라 회전</div>
+        <div class="legend-item"><span class="swatch" style="background:#4ca35a"></span>초원 · 호수 · 설산 탐험</div>
+        <div class="legend-item"><span class="swatch" style="background:#ffc84a"></span>RUN / Shift 달리기</div>
+        <div class="legend-item"><span class="swatch" style="background:#38bdf8"></span>화면 드래그 시점 회전</div>
+        <div class="legend-item"><span class="swatch" style="background:#f1f5f9"></span>1P/3P · 화질 · 감도 설정</div>
       </div>
       <div class="legend hidden" id="legendZombie">
-        <div class="legend-item"><span class="swatch" style="background:#7dff4f"></span>산악 지대 좀비 토벌</div>
-        <div class="legend-item"><span class="swatch" style="background:#ff3e64"></span>FIRE / F키 홀드 연사</div>
+        <div class="legend-item"><span class="swatch" style="background:#7dff4f"></span>야생 좀비 사운드·추적</div>
+        <div class="legend-item"><span class="swatch" style="background:#ff3e64"></span>조준점 직접 사격 + HP바</div>
         <div class="legend-item"><span class="swatch" style="background:#38f2b8"></span>Lv.1 → Lv.5 무기 진화</div>
-        <div class="legend-item"><span class="swatch" style="background:#ffc84a"></span>CR 모아 스킨·탈것 장착</div>
+        <div class="legend-item"><span class="swatch" style="background:#ffc84a"></span>1인칭 FPS 뷰모델 지원</div>
       </div>
 
       <div class="btn-row">
         <button class="shop-open-btn" id="btnShopStart">아머리 · 상점</button>
+        <button class="shop-open-btn" id="btnSettingsStart" style="border-color:rgba(124,232,255,0.5);background:rgba(124,232,255,0.12);color:#ccf4ff;">설정</button>
         <button class="primary-btn" id="btnStart">탐험 시작</button>
       </div>
-      <div class="tip-line" id="startBestText">PC: WASD 이동 · Q/E 회전 · Space 점프</div>
+      <div class="tip-line">터치 드래그: 시점 회전 · PC: WASD · Shift 달리기 · Space 점프 · F 사격</div>
+    </div>
+
+    <!-- Settings Overlay -->
+    <div class="shop-overlay hidden" id="settingsOverlay">
+      <div class="shop-head">
+        <h2 class="shop-title">설정</h2>
+        <button class="toggle-btn" id="btnResetSettings">초기화</button>
+      </div>
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-head">
+            <span class="setting-label">터치 시점 감도</span>
+            <span class="setting-val" id="sensVal">1.0x</span>
+          </div>
+          <input type="range" class="setting-slider" id="sensSlider" min="0.3" max="2.5" step="0.1" value="1.0">
+          <span class="setting-sub">화면을 드래그할 때 회전 속도</span>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <span class="setting-label">화질 (그래픽)</span>
+            <span class="setting-val" id="qualVal">보통</span>
+          </div>
+          <div class="seg-group" id="qualGroup">
+            <button class="seg-btn" data-q="low">낮음</button>
+            <button class="seg-btn active" data-q="med">보통</button>
+            <button class="seg-btn" data-q="high">높음</button>
+          </div>
+          <span class="setting-sub">높을수록 지형이 선명하고 시야 거리가 넓어져요</span>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <div>
+              <div class="setting-label">카메라 시점 (1인칭 / 3인칭)</div>
+              <div class="setting-sub">1인칭에서는 눈높이 FPS 시점으로 전환돼요</div>
+            </div>
+            <button class="toggle-btn" id="btnToggleViewSetting">3인칭</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <div>
+              <div class="setting-label">전체화면</div>
+              <div class="setting-sub">화면 꽉 차게 넓게 보기</div>
+            </div>
+            <button class="toggle-btn" id="btnFullscreenSetting">켜기</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <div>
+              <div class="setting-label">상하 시점(Y축) 반전</div>
+              <div class="setting-sub">위로 드래그 시 하늘/바닥 방향 전환</div>
+            </div>
+            <button class="toggle-btn" id="btnInvertY">꺼짐</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <div>
+              <div class="setting-label">미니맵 레이더</div>
+              <div class="setting-sub">우측 상단 원형 나침반 표시</div>
+            </div>
+            <button class="toggle-btn on" id="btnToggleMinimap">켜짐</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <div>
+              <div class="setting-label">효과음</div>
+              <div class="setting-sub">좀비 으르렁 · 피격 · 사망 · 총성 · 발소리</div>
+            </div>
+            <button class="toggle-btn on" id="btnToggleSoundSetting">켜짐</button>
+          </div>
+        </div>
+      </div>
+      <button class="primary-btn" id="btnCloseSettings" style="width:100%;margin-top:8px;">완료</button>
     </div>
 
     <!-- Shop Overlay -->
@@ -363,23 +522,25 @@
   const minimap = document.getElementById("minimap");
   const mctx = minimap.getContext("2d");
   const stage = document.getElementById("stage");
+  const damageFlash = document.getElementById("damageFlash");
 
   const hudAlt = document.getElementById("hudAlt");
   const hudCoins = document.getElementById("hudCoins");
   const hudPeak = document.getElementById("hudPeak");
   const biomeTag = document.getElementById("biomeTag");
   const zombieHud = document.getElementById("zombieHud");
-  const hpHearts = document.getElementById("hpHearts");
+  const hpText = document.getElementById("hpText");
+  const hpFill = document.getElementById("hpFill");
   const gunName = document.getElementById("gunName");
   const gunXpText = document.getElementById("gunXpText");
   const gunXpFill = document.getElementById("gunXpFill");
   const hudKills = document.getElementById("hudKills");
+  const crosshair = document.getElementById("crosshair");
   const zoneToast = document.getElementById("zoneToast");
 
   const startOverlay = document.getElementById("startOverlay");
   const startTitle = document.getElementById("startTitle");
   const startCoins = document.getElementById("startCoins");
-  const startBestText = document.getElementById("startBestText");
   const pickNormal = document.getElementById("pickNormal");
   const pickZombie = document.getElementById("pickZombie");
   const legendNormal = document.getElementById("legendNormal");
@@ -394,6 +555,23 @@
   const btnShopHud = document.getElementById("btnShopHud");
   const btnShopStart = document.getElementById("btnShopStart");
   const btnCloseShop = document.getElementById("btnCloseShop");
+
+  const settingsOverlay = document.getElementById("settingsOverlay");
+  const btnSettingsHud = document.getElementById("btnSettingsHud");
+  const btnSettingsStart = document.getElementById("btnSettingsStart");
+  const btnCloseSettings = document.getElementById("btnCloseSettings");
+  const btnFullscreenHud = document.getElementById("btnFullscreenHud");
+  const btnFullscreenSetting = document.getElementById("btnFullscreenSetting");
+  const btnViewHud = document.getElementById("btnViewHud");
+  const btnToggleViewSetting = document.getElementById("btnToggleViewSetting");
+  const sensSlider = document.getElementById("sensSlider");
+  const sensVal = document.getElementById("sensVal");
+  const qualVal = document.getElementById("qualVal");
+  const qualGroup = document.getElementById("qualGroup");
+  const btnInvertY = document.getElementById("btnInvertY");
+  const btnToggleMinimap = document.getElementById("btnToggleMinimap");
+  const btnToggleSoundSetting = document.getElementById("btnToggleSoundSetting");
+  const btnResetSettings = document.getElementById("btnResetSettings");
   const btnHome = document.getElementById("btnHome");
   const btnSound = document.getElementById("btnSound");
 
@@ -401,12 +579,13 @@
   const btnDown = document.getElementById("btnDown");
   const btnLeft = document.getElementById("btnLeft");
   const btnRight = document.getElementById("btnRight");
+  const btnRun = document.getElementById("btnRun");
   const btnCamL = document.getElementById("btnCamL");
   const btnCamR = document.getElementById("btnCamR");
   const btnJump = document.getElementById("btnJump");
   const btnFire = document.getElementById("btnFire");
 
-  // Persistent Keys (100% compatible with existing coins, skins, mounts!)
+  // Persistent Keys (100% compatible with existing saves!)
   const KEY_PEAK = "tj_best_floor";
   const KEY_COINS = "tj_coins";
   const KEY_OWNED_SKINS = "tj_owned_skins";
@@ -414,6 +593,11 @@
   const KEY_OWNED_MOUNTS = "tj_owned_mounts";
   const KEY_EQ_MOUNT = "tj_equipped_mount";
   const KEY_SOUND = "tj_sound";
+  const KEY_SENS = "tj_cam_sens";
+  const KEY_QUAL = "tj_quality";
+  const KEY_INVERT_Y = "tj_invert_y";
+  const KEY_MINIMAP = "tj_minimap";
+  const KEY_FP = "tj_first_person";
 
   const SKINS = [
     { id: "classic", name: "네온 오비", price: 0, perk: "기본 사이버 탐험가", torso: "#38f2b8", trim: "#0a2a24", head: "#f4d3b6", band: "#ff3e64", legs: "#1e293b" },
@@ -433,12 +617,18 @@
   ];
 
   const GUNS = [
-    { lv: 1, name: "피스톨", need: 3, rate: 0.34, dmg: 1, count: 1, speed: 55, color: "#fff099" },
-    { lv: 2, name: "더블 SMG", need: 7, rate: 0.24, dmg: 1, count: 2, speed: 62, color: "#38f2b8" },
-    { lv: 3, name: "샷건", need: 12, rate: 0.36, dmg: 1.5, count: 3, speed: 58, color: "#ffc84a" },
-    { lv: 4, name: "레이저 라이플", need: 19, rate: 0.16, dmg: 2, count: 2, speed: 75, color: "#46a8ff" },
-    { lv: 5, name: "플라즈마 캐논", need: 999, rate: 0.14, dmg: 3, count: 3, speed: 85, color: "#c084fc" }
+    { lv: 1, name: "피스톨", need: 3, rate: 0.34, dmg: 1, count: 1, speed: 60, color: "#fff099" },
+    { lv: 2, name: "더블 SMG", need: 7, rate: 0.24, dmg: 1, count: 2, speed: 66, color: "#38f2b8" },
+    { lv: 3, name: "샷건", need: 12, rate: 0.36, dmg: 1.5, count: 3, speed: 62, color: "#ffc84a" },
+    { lv: 4, name: "레이저 라이플", need: 19, rate: 0.16, dmg: 2, count: 2, speed: 78, color: "#46a8ff" },
+    { lv: 5, name: "플라즈마 캐논", need: 999, rate: 0.14, dmg: 3, count: 3, speed: 88, color: "#c084fc" }
   ];
+
+  const QUAL_CFG = {
+    low: { label: "낮음", dpr: 1, stepG: 8.0, half: 52, drawDist: 56 },
+    med: { label: "보통", dpr: 1.5, stepG: 5.5, half: 66, drawDist: 72 },
+    high: { label: "높음", dpr: 2, stepG: 4.0, half: 78, drawDist: 86 }
+  };
 
   function loadArr(key, fallback) {
     try { const p = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(p) && p.length ? p : fallback; }
@@ -452,14 +642,19 @@
   let ownedMounts = loadArr(KEY_OWNED_MOUNTS, ["none"]);
   let equippedMount = localStorage.getItem(KEY_EQ_MOUNT) || "none";
   let soundOn = localStorage.getItem(KEY_SOUND) !== "0";
+  let camSens = Math.max(0.3, Math.min(2.5, parseFloat(localStorage.getItem(KEY_SENS) || "1.0") || 1.0));
+  let quality = localStorage.getItem(KEY_QUAL) || "med";
+  let invertY = localStorage.getItem(KEY_INVERT_Y) === "1";
+  let showMinimap = localStorage.getItem(KEY_MINIMAP) !== "0";
+  let firstPerson = localStorage.getItem(KEY_FP) === "1";
 
   const getSkin = () => SKINS.find((s) => s.id === equippedSkin) || SKINS[0];
   const getMount = () => MOUNTS.find((m) => m.id === equippedMount) || MOUNTS[0];
 
-  // Resize
   let W = 390, H = 760, DPR = 1;
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const qc = QUAL_CFG[quality] || QUAL_CFG.med;
+    DPR = Math.min(window.devicePixelRatio || 1, qc.dpr);
     const r = stage.getBoundingClientRect();
     W = Math.max(280, Math.round(r.width));
     H = Math.max(460, Math.round(r.height));
@@ -474,10 +669,7 @@
     const clean = hex.replace("#", "");
     if (clean.length !== 6) return hex;
     const n = parseInt(clean, 16);
-    const r = Math.max(0, Math.min(255, ((n >> 16) & 255) + amt));
-    const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
-    const b = Math.max(0, Math.min(255, (n & 255) + amt));
-    return `rgb(${r},${g},${b})`;
+    return `rgb(${Math.max(0, Math.min(255, ((n >> 16) & 255) + amt))},${Math.max(0, Math.min(255, ((n >> 8) & 255) + amt))},${Math.max(0, Math.min(255, (n & 255) + amt))})`;
   }
   function roundRect(c, x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
@@ -489,6 +681,7 @@
     c.closePath();
   }
 
+  // Procedural Web Audio SFX (growl, hurt grunt, death crunch, gunshot, footsteps)
   let audioCtx = null;
   function ensureAudio() {
     if (!soundOn) return null;
@@ -509,6 +702,52 @@
       o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
     } catch (_) {}
   }
+  function sfxZombieGrowl(closeness) {
+    const ac = ensureAudio(); if (!ac) return;
+    try {
+      const t = ac.currentTime;
+      const o = ac.createOscillator(), lfo = ac.createOscillator(), lfoG = ac.createGain(), g = ac.createGain(), f = ac.createBiquadFilter();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(86 + Math.random() * 20, t);
+      o.frequency.exponentialRampToValueAtTime(52, t + 0.55);
+      lfo.frequency.value = 18; lfoG.gain.value = 18; lfo.connect(lfoG); lfoG.connect(o.frequency);
+      f.type = "lowpass"; f.frequency.value = 320;
+      const vol = Math.min(0.11, 0.025 + closeness * 0.085);
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(vol, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+      o.connect(f); f.connect(g); g.connect(ac.destination);
+      o.start(t); lfo.start(t); o.stop(t + 0.6); lfo.stop(t + 0.6);
+    } catch (_) {}
+  }
+  function sfxZombieDeath() {
+    const ac = ensureAudio(); if (!ac) return;
+    try {
+      const t = ac.currentTime;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.34);
+      g.gain.setValueAtTime(0.095, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.38);
+      const o2 = ac.createOscillator(), g2 = ac.createGain();
+      o2.type = "square"; o2.frequency.setValueAtTime(140, t); o2.frequency.exponentialRampToValueAtTime(34, t + 0.22);
+      g2.gain.setValueAtTime(0.06, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      o2.connect(g2); g2.connect(ac.destination); o2.start(t); o2.stop(t + 0.25);
+    } catch (_) {}
+  }
+  function sfxPlayerHurt() {
+    const ac = ensureAudio(); if (!ac) return;
+    try {
+      const t = ac.currentTime;
+      // Sharp vocal-like pain grunt ("으악!")
+      const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(310, t); o.frequency.exponentialRampToValueAtTime(118, t + 0.22);
+      f.type = "bandpass"; f.frequency.setValueAtTime(520, t); f.Q.value = 1.6;
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.14, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+      o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.28);
+      // Heavy body impact thud
+      const o2 = ac.createOscillator(), g2 = ac.createGain();
+      o2.type = "triangle"; o2.frequency.setValueAtTime(140, t); o2.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+      g2.gain.setValueAtTime(0.12, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      o2.connect(g2); g2.connect(ac.destination); o2.start(t); o2.stop(t + 0.18);
+    } catch (_) {}
+  }
 
   let toastTimer = null;
   function showToast(msg) {
@@ -517,31 +756,20 @@
     toastTimer = setTimeout(() => zoneToast.classList.remove("show"), 1800);
   }
 
-  // Procedural Continuous 3D Terrain Heightfield (plains + valleys + lake + mountain ranges + snow peaks!)
+  // Procedural 3D Terrain
   const WATER_Y = -1.2;
   function getTerrainH(x, z) {
-    // Broad rolling plains near origin (0,0) so you start on scenic flat meadow looking at mountains!
     const distOrigin = Math.hypot(x, z - 8);
     const flatMask = Math.min(1, Math.max(0, (distOrigin - 10) / 18));
-
-    // Scenic towering mountains ahead and to the sides
     const m1 = Math.max(0, 1 - Math.hypot(x - 0, z - 56) / 36) ** 1.7 * 22;
     const m2 = Math.max(0, 1 - Math.hypot(x + 42, z - 44) / 32) ** 1.6 * 17;
     const m3 = Math.max(0, 1 - Math.hypot(x - 44, z - 52) / 34) ** 1.6 * 19;
     const m4 = Math.max(0, 1 - Math.hypot(x - 8, z + 52) / 38) ** 1.7 * 15;
-
-    // Gentle rolling hills + ridges
-    const hills = (Math.sin(x * 0.055) * Math.cos(z * 0.05) * 3.8
-      + Math.sin(x * 0.11 + z * 0.08) * 1.4
-      + Math.cos(x * 0.032 - z * 0.04) * 2.5) * flatMask;
-
-    // Scenic alpine lake basin to the right-front
+    const hills = (Math.sin(x * 0.055) * Math.cos(z * 0.05) * 3.8 + Math.sin(x * 0.11 + z * 0.08) * 1.4 + Math.cos(x * 0.032 - z * 0.04) * 2.5) * flatMask;
     const lakeDist = Math.hypot(x - 24, z - 20);
     const lakeCarve = Math.max(0, 1 - lakeDist / 16) ** 2 * 4.8;
-
     return hills + m1 + m2 + m3 + m4 - lakeCarve;
   }
-
   function getBiomeName(h) {
     if (h < WATER_Y + 0.15) return "알파인 호수";
     if (h < 0.2) return "호숫가 모래사장";
@@ -550,9 +778,7 @@
     if (h < 15.5) return "바위 산악 지대";
     return "설산 정상";
   }
-
   function getBiomeColor(h, shade) {
-    // shade is lighting factor ~0.65..1.25
     let r, g, b;
     if (h < WATER_Y) { r = 28; g = 112; b = 166; }
     else if (h < 0.15) { r = 212; g = 190; b = 132; }
@@ -560,19 +786,11 @@
     else if (h < 9.5) { r = 46; g = 118; b = 68; }
     else if (h < 15.0) { r = 114; g = 122; b = 136; }
     else { r = 232; g = 240; b = 248; }
-    r = Math.max(10, Math.min(255, Math.round(r * shade)));
-    g = Math.max(10, Math.min(255, Math.round(g * shade)));
-    b = Math.max(10, Math.min(255, Math.round(b * shade)));
-    return `rgb(${r},${g},${b})`;
+    return `rgb(${Math.max(10, Math.min(255, Math.round(r * shade)))},${Math.max(10, Math.min(255, Math.round(g * shade)))},${Math.max(10, Math.min(255, Math.round(b * shade)))})`;
   }
 
-  // Deterministic pseudo-random world props (pine trees, rocks, coins, beacons)
-  function hash2(ix, iz) {
-    const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453;
-    return n - Math.floor(n);
-  }
-  const props = [];
-  const worldCoins = [];
+  function hash2(ix, iz) { const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453; return n - Math.floor(n); }
+  const props = [], worldCoins = [];
   for (let gx = -76; gx <= 76; gx += 6) {
     for (let gz = -76; gz <= 76; gz += 6) {
       if (Math.hypot(gx, gz) < 8) continue;
@@ -586,83 +804,66 @@
       else if (r > 0.45 && r < 0.50) worldCoins.push({ x, z, y: h + 1.0, taken: false, phase: r * 10 });
     }
   }
-  // Summit reward beacons!
   const summits = [{ x: 0, z: 56 }, { x: -42, z: 44 }, { x: 44, z: 52 }];
-  for (const sm of summits) {
-    worldCoins.push({ x: sm.x, z: sm.z, y: getTerrainH(sm.x, sm.z) + 1.4, taken: false, phase: 0, big: true });
-  }
+  for (const sm of summits) worldCoins.push({ x: sm.x, z: sm.z, y: getTerrainH(sm.x, sm.z) + 1.4, taken: false, phase: 0, big: true });
 
-  // Player & Camera state
-  let mode = "normal";
-  let state = "menu";
-  let shopTab = "skins";
-  let pausedForShop = false;
-  let lastTime = 0;
+  // Player & Camera State
+  let mode = "normal", state = "menu", shopTab = "skins", pausedForShop = false, lastTime = 0;
+  let px = 0, pz = 0, py = 0, pvy = 0, yaw = 0, pitch = 0.14;
+  let moveIn = { up: false, down: false, left: false, right: false, camL: false, camR: false, run: false };
+  let runToggle = false, runPhase = 0, inAir = false, lastBiome = "";
 
-  let px = 0, pz = 0, py = 0, pvy = 0;
-  let yaw = 0; // 0 looks toward +Z (the giant mountain!)
-  let moveIn = { up: false, down: false, left: false, right: false, camL: false, camR: false };
-  let runPhase = 0;
-  let inAir = false;
-  let lastBiome = "";
+  // Zombie Ops State (100 HP BAR!)
+  let maxHp = 100, hp = 100, invuln = 0, hurtFlash = 0, outOfCombat = 0;
+  let kills = 0, gunXp = 0, gunIdx = 0;
+  let fireHeld = false, fireCd = 0, muzzleFlash = 0, hitMarker = 0;
+  let zombieGroanCd = 0, stepSfxCd = 0;
+  let zombies = [], bullets = [], particles = [];
 
-  // Zombie Ops state
-  let hp = 3, maxHp = 3, invuln = 0, kills = 0, gunXp = 0, gunIdx = 0;
-  let fireHeld = false, fireCd = 0, muzzleFlash = 0;
-  let zombies = [], bullets = [];
+  // Touch / Mouse Drag Camera Look on Canvas
+  let dragId = null, lastDragX = 0, lastDragY = 0;
+  canvas.addEventListener("pointerdown", (e) => {
+    if (state !== "playing" || pausedForShop) return;
+    dragId = e.pointerId; lastDragX = e.clientX; lastDragY = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (dragId !== e.pointerId || state !== "playing" || pausedForShop) return;
+    const dx = e.clientX - lastDragX, dy = e.clientY - lastDragY;
+    lastDragX = e.clientX; lastDragY = e.clientY;
+    yaw += dx * 0.0068 * camSens;
+    const ySign = invertY ? -1 : 1;
+    pitch = Math.max(-0.26, Math.min(0.62, pitch + dy * 0.004 * camSens * ySign));
+  });
+  const endDrag = (e) => { if (dragId === e.pointerId) dragId = null; };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("pointerleave", endDrag);
 
   function spawnZombie() {
-    const ang = Math.random() * Math.PI * 2;
-    const dist = 26 + Math.random() * 14;
-    const zx = px + Math.sin(ang) * dist;
-    const zz = pz + Math.cos(ang) * dist;
-    const zy = Math.max(WATER_Y, getTerrainH(zx, zz));
-    const brute = Math.random() < 0.2;
-    zombies.push({ x: zx, z: zz, y: zy, hp: brute ? 4 : 2, maxHp: brute ? 4 : 2, spd: brute ? 3.5 : 5.5, brute, hitFlash: 0 });
+    const ang = Math.random() * Math.PI * 2, dist = 26 + Math.random() * 14;
+    const zx = px + Math.sin(ang) * dist, zz = pz + Math.cos(ang) * dist;
+    const brute = Math.random() < 0.22;
+    zombies.push({ x: zx, z: zz, y: Math.max(WATER_Y, getTerrainH(zx, zz)), hp: brute ? 4 : 2, maxHp: brute ? 4 : 2, spd: brute ? 3.8 : 5.6, brute, hitFlash: 0 });
   }
 
-  // Shared 3D Cyber Runner
   function drawCyberRunner3D(c, skin, opts) {
-    const t = opts.t || 0;
-    const stride = opts.inAir ? 0.5 : (opts.moving ? Math.sin(opts.runPhase) : 0);
+    const t = opts.t || 0, stride = opts.inAir ? 0.5 : (opts.moving ? Math.sin(opts.runPhase) : 0);
     c.save();
     if (skin.id === "ice") { c.shadowColor = "#7ce8ff"; c.shadowBlur = 14; }
     else if (skin.id === "gold") { c.shadowColor = "#ffc84a"; c.shadowBlur = 12; }
     else if (skin.id === "ninja") { c.shadowColor = "#ff3e64"; c.shadowBlur = 10; }
     else if (skin.id === "cyber") { c.shadowColor = "#ff4ec9"; c.shadowBlur = 12; }
-
-    // Legs
-    c.fillStyle = shadeHex(skin.legs, -20);
-    roundRect(c, -10.5, -18 - stride * 3, 9, 17, 3.5); c.fill();
-    c.fillStyle = shadeHex(skin.legs, 15);
-    roundRect(c, 1.5, -18 + stride * 3, 9, 17, 3.5); c.fill();
-    // Boots
-    c.fillStyle = "#090d16";
-    roundRect(c, -11, -6 - stride * 3, 10, 6, 2); c.fill();
-    roundRect(c, 1, -6 + stride * 3, 10, 6, 2); c.fill();
-
-    // Jacket torso
+    c.fillStyle = shadeHex(skin.legs, -20); roundRect(c, -10.5, -18 - stride * 3, 9, 17, 3.5); c.fill();
+    c.fillStyle = shadeHex(skin.legs, 15); roundRect(c, 1.5, -18 + stride * 3, 9, 17, 3.5); c.fill();
+    c.fillStyle = "#090d16"; roundRect(c, -11, -6 - stride * 3, 10, 6, 2); c.fill(); roundRect(c, 1, -6 + stride * 3, 10, 6, 2); c.fill();
     const sw = skin.id === "muscle" ? 17 : 14;
     const tGrad = c.createLinearGradient(-sw, -36, sw, -16);
-    tGrad.addColorStop(0, shadeHex(skin.torso, 40));
-    tGrad.addColorStop(1, shadeHex(skin.torso, -42));
-    c.fillStyle = tGrad;
-    c.beginPath(); c.moveTo(-sw, -34); c.lineTo(sw, -34); c.lineTo(10, -16); c.lineTo(-10, -16); c.closePath(); c.fill();
+    tGrad.addColorStop(0, shadeHex(skin.torso, 40)); tGrad.addColorStop(1, shadeHex(skin.torso, -42));
+    c.fillStyle = tGrad; c.beginPath(); c.moveTo(-sw, -34); c.lineTo(sw, -34); c.lineTo(10, -16); c.lineTo(-10, -16); c.closePath(); c.fill();
     c.fillStyle = skin.trim; c.fillRect(-2.5, -32, 5, 14); c.fillRect(-10, -18.5, 20, 2.5);
-
-    if (skin.id === "muscle") {
-      c.save(); c.rotate(-0.3); c.fillStyle = "#64748b"; c.fillRect(-20, -29, 32, 3.5);
-      c.fillStyle = "#e2e8f0"; roundRect(c, -23, -35, 6, 15, 2); c.fill(); roundRect(c, 9, -35, 6, 15, 2); c.fill(); c.restore();
-    }
-
-    // Arms
-    c.fillStyle = shadeHex(skin.torso, 18);
-    roundRect(c, -sw - 4, -32 + stride * 2.5, 6.5, 14, 3); c.fill();
-    roundRect(c, sw - 2.5, -32 - stride * 2.5, 6.5, 14, 3); c.fill();
-
-    // Head
-    c.fillStyle = shadeHex(skin.head, 12);
-    c.beginPath(); c.moveTo(-10.5, -50); c.lineTo(10.5, -50); c.lineTo(9.5, -36); c.lineTo(0, -33.5); c.lineTo(-9.5, -36); c.closePath(); c.fill();
+    c.fillStyle = shadeHex(skin.torso, 18); roundRect(c, -sw - 4, -32 + stride * 2.5, 6.5, 14, 3); c.fill(); roundRect(c, sw - 2.5, -32 - stride * 2.5, 6.5, 14, 3); c.fill();
+    c.fillStyle = shadeHex(skin.head, 12); c.beginPath(); c.moveTo(-10.5, -50); c.lineTo(10.5, -50); c.lineTo(9.5, -36); c.lineTo(0, -33.5); c.lineTo(-9.5, -36); c.closePath(); c.fill();
     if (skin.id !== "ninja") {
       c.fillStyle = skin.id === "gold" ? "#b45309" : (skin.id === "cyber" ? "#ec4899" : (skin.id === "ice" ? "#0284c7" : "#0f172a"));
       c.beginPath(); c.moveTo(-11.5, -44); c.lineTo(-10, -56); c.lineTo(-2, -52); c.lineTo(3, -58); c.lineTo(10, -51); c.lineTo(12, -44); c.closePath(); c.fill();
@@ -674,16 +875,14 @@
       const w1 = Math.sin(t * 12) * 4;
       c.strokeStyle = skin.band; c.lineCap = "round"; c.lineWidth = 4;
       c.beginPath(); c.moveTo(-2, -43); c.quadraticCurveTo(-8 + w1 * 0.4, -33, -11 + w1, -24); c.stroke();
-      c.lineWidth = 3;
-      c.beginPath(); c.moveTo(2, -43); c.quadraticCurveTo(8 - w1 * 0.4, -32, 10 - w1, -22); c.stroke();
+      c.lineWidth = 3; c.beginPath(); c.moveTo(2, -43); c.quadraticCurveTo(8 - w1 * 0.4, -32, 10 - w1, -22); c.stroke();
     } else {
       c.shadowBlur = 0; c.fillStyle = "#090d16"; roundRect(c, -8.5, -41.5, 17, 6.2, 2.5); c.fill();
       c.fillStyle = skin.id === "ninja" ? "#ff3e64" : (skin.id === "gold" ? "#ffc84a" : "#38f2b8");
       c.fillRect(-5.5, -39.8, 4.2, 2.6); c.fillRect(1.8, -39.8, 4.2, 2.6);
     }
     if (skin.id === "gold") {
-      c.fillStyle = "#ffc84a"; c.beginPath();
-      c.moveTo(-9, -54); c.lineTo(-6, -62); c.lineTo(0, -56); c.lineTo(6, -62); c.lineTo(9, -54); c.closePath(); c.fill();
+      c.fillStyle = "#ffc84a"; c.beginPath(); c.moveTo(-9, -54); c.lineTo(-6, -62); c.lineTo(0, -56); c.lineTo(6, -62); c.lineTo(9, -54); c.closePath(); c.fill();
     }
     if (opts.mountId === "jetpack") {
       c.fillStyle = "#cbd5e1"; roundRect(c, -17, -33, 6, 17, 2); c.fill(); roundRect(c, 11, -33, 6, 17, 2); c.fill();
@@ -711,12 +910,13 @@
     p.restore(); return cv;
   }
 
-  function updateCoinsUI() {
-    hudCoins.textContent = coinsTotal; startCoins.textContent = coinsTotal; shopCoins.textContent = coinsTotal;
-    hudPeak.textContent = peakAlt + "m";
-  }
+  function updateCoinsUI() { hudCoins.textContent = coinsTotal; startCoins.textContent = coinsTotal; shopCoins.textContent = coinsTotal; hudPeak.textContent = peakAlt + "m"; }
   function updateZombieHud() {
-    hpHearts.textContent = "❤️".repeat(Math.max(0, hp)) + "🖤".repeat(Math.max(0, maxHp - hp));
+    const clamped = Math.max(0, Math.round(hp));
+    const pct = Math.max(0, Math.min(100, (clamped / maxHp) * 100));
+    hpText.textContent = `${clamped} / ${maxHp}`;
+    hpFill.style.width = pct + "%";
+    hpFill.style.background = pct > 55 ? "linear-gradient(90deg,#22c55e,#84cc16)" : (pct > 25 ? "linear-gradient(90deg,#f59e0b,#facc15)" : "linear-gradient(90deg,#dc2626,#ff3e64)");
     const g = GUNS[gunIdx]; gunName.textContent = `Lv.${g.lv} ${g.name}`;
     const prev = gunIdx === 0 ? 0 : GUNS[gunIdx - 1].need;
     if (gunIdx >= GUNS.length - 1) { gunXpText.textContent = "MAX"; gunXpFill.style.width = "100%"; }
@@ -729,19 +929,65 @@
     pickZombie.className = "mode-btn" + (z ? " active-zombie" : "");
     legendNormal.classList.toggle("hidden", z); legendZombie.classList.toggle("hidden", !z);
     zombieHud.classList.toggle("hidden", !z); btnFire.classList.toggle("hidden", !z);
+    crosshair.classList.toggle("hidden", !(z || firstPerson) || state !== "playing");
     startTitle.classList.toggle("zombie-title", z); btnStart.classList.toggle("zombie-btn", z);
     updateCoinsUI(); updateZombieHud();
   }
+  function applySettingsUI() {
+    sensSlider.value = String(camSens.toFixed(1)); sensVal.textContent = camSens.toFixed(1) + "x";
+    qualVal.textContent = (QUAL_CFG[quality] || QUAL_CFG.med).label;
+    qualGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.q === quality));
+    btnInvertY.classList.toggle("on", invertY); btnInvertY.textContent = invertY ? "켜짐" : "꺼짐";
+    btnToggleMinimap.classList.toggle("on", showMinimap); btnToggleMinimap.textContent = showMinimap ? "켜짐" : "꺼짐";
+    minimap.style.display = showMinimap ? "block" : "none";
+    btnToggleSoundSetting.classList.toggle("on", soundOn); btnToggleSoundSetting.textContent = soundOn ? "켜짐" : "꺼짐";
+    btnSound.style.opacity = soundOn ? "1" : "0.45";
+    btnViewHud.textContent = firstPerson ? "1P" : "3P";
+    btnToggleViewSetting.classList.toggle("on", firstPerson); btnToggleViewSetting.textContent = firstPerson ? "1인칭" : "3인칭";
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    btnFullscreenSetting.classList.toggle("on", isFs); btnFullscreenSetting.textContent = isFs ? "끄기" : "켜기";
+    crosshair.classList.toggle("hidden", !(mode === "zombie" || firstPerson) || state !== "playing");
+  }
+  function toggleView() { firstPerson = !firstPerson; localStorage.setItem(KEY_FP, firstPerson ? "1" : "0"); applySettingsUI(); showToast(firstPerson ? "1인칭 시점 ON" : "3인칭 시점 ON"); }
+  function toggleFullscreen() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!fsEl) {
+      const el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (fn) Promise.resolve(fn.call(el)).catch(() => showToast("이 브라우저에서는 전체화면을 지원하지 않아요"));
+      else showToast("이 브라우저에서는 전체화면을 지원하지 않아요");
+    } else {
+      const fn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fn) Promise.resolve(fn.call(document)).catch(() => {});
+    }
+  }
+  applyModeUI(); applySettingsUI();
+
   pickNormal.addEventListener("click", () => { mode = "normal"; applyModeUI(); });
   pickZombie.addEventListener("click", () => { mode = "zombie"; applyModeUI(); });
-  applyModeUI();
+  btnViewHud.addEventListener("click", toggleView);
+  btnToggleViewSetting.addEventListener("click", toggleView);
+  btnFullscreenHud.addEventListener("click", toggleFullscreen);
+  btnFullscreenSetting.addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", () => { applySettingsUI(); resize(); });
+  document.addEventListener("webkitfullscreenchange", () => { applySettingsUI(); resize(); });
+  btnSettingsHud.addEventListener("click", () => { pausedForShop = true; applySettingsUI(); settingsOverlay.classList.remove("hidden"); });
+  btnSettingsStart.addEventListener("click", () => { applySettingsUI(); settingsOverlay.classList.remove("hidden"); });
+  btnCloseSettings.addEventListener("click", () => { settingsOverlay.classList.add("hidden"); pausedForShop = false; });
+  sensSlider.addEventListener("input", () => { camSens = parseFloat(sensSlider.value) || 1.0; localStorage.setItem(KEY_SENS, String(camSens.toFixed(1))); sensVal.textContent = camSens.toFixed(1) + "x"; });
+  qualGroup.querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => { quality = b.dataset.q; localStorage.setItem(KEY_QUAL, quality); resize(); applySettingsUI(); showToast(`화질: ${(QUAL_CFG[quality] || QUAL_CFG.med).label}`); }));
+  btnInvertY.addEventListener("click", () => { invertY = !invertY; localStorage.setItem(KEY_INVERT_Y, invertY ? "1" : "0"); applySettingsUI(); });
+  btnToggleMinimap.addEventListener("click", () => { showMinimap = !showMinimap; localStorage.setItem(KEY_MINIMAP, showMinimap ? "1" : "0"); applySettingsUI(); });
+  btnToggleSoundSetting.addEventListener("click", () => { soundOn = !soundOn; localStorage.setItem(KEY_SOUND, soundOn ? "1" : "0"); applySettingsUI(); });
+  btnResetSettings.addEventListener("click", () => {
+    camSens = 1.0; quality = "med"; invertY = false; showMinimap = true; soundOn = true; firstPerson = false;
+    localStorage.setItem(KEY_SENS, "1.0"); localStorage.setItem(KEY_QUAL, "med"); localStorage.setItem(KEY_INVERT_Y, "0"); localStorage.setItem(KEY_MINIMAP, "1"); localStorage.setItem(KEY_SOUND, "1"); localStorage.setItem(KEY_FP, "0");
+    resize(); applySettingsUI(); showToast("설정이 초기화됐어요!");
+  });
 
   function addCoins(n) { coinsTotal += n; localStorage.setItem(KEY_COINS, String(coinsTotal)); updateCoinsUI(); }
-
   function renderShop() {
     updateCoinsUI();
-    tabSkins.classList.toggle("active", shopTab === "skins");
-    tabMounts.classList.toggle("active", shopTab === "mounts");
+    tabSkins.classList.toggle("active", shopTab === "skins"); tabMounts.classList.toggle("active", shopTab === "mounts");
     shopGrid.innerHTML = "";
     const list = shopTab === "skins" ? SKINS : MOUNTS;
     const owned = shopTab === "skins" ? ownedSkins : ownedMounts;
@@ -778,30 +1024,28 @@
   btnCloseShop.addEventListener("click", () => { shopOverlay.classList.add("hidden"); pausedForShop = false; });
   tabSkins.addEventListener("click", () => { shopTab = "skins"; renderShop(); });
   tabMounts.addEventListener("click", () => { shopTab = "mounts"; renderShop(); });
-  btnHome.addEventListener("click", () => { state = "menu"; startOverlay.classList.remove("hidden"); });
-  btnSound.addEventListener("click", () => { soundOn = !soundOn; localStorage.setItem(KEY_SOUND, soundOn ? "1" : "0"); btnSound.style.opacity = soundOn ? "1" : "0.45"; });
+  btnHome.addEventListener("click", () => { state = "menu"; startOverlay.classList.remove("hidden"); applyModeUI(); });
+  btnSound.addEventListener("click", () => { soundOn = !soundOn; localStorage.setItem(KEY_SOUND, soundOn ? "1" : "0"); applySettingsUI(); });
+
   btnStart.addEventListener("click", () => {
-    ensureAudio(); applyModeUI();
-    px = 0; pz = 0; py = getTerrainH(0, 0); pvy = 0; yaw = 0; hp = 3; kills = 0; gunXp = 0; gunIdx = 0;
-    zombies = []; bullets = [];
+    ensureAudio(); px = 0; pz = 0; py = getTerrainH(0, 0); pvy = 0; yaw = 0; pitch = 0.14;
+    hp = maxHp; invuln = 0; hurtFlash = 0; outOfCombat = 0; kills = 0; gunXp = 0; gunIdx = 0;
+    zombies = []; bullets = []; particles = [];
     if (mode === "zombie") { for (let i = 0; i < 6; i++) spawnZombie(); }
-    state = "playing"; pausedForShop = false; startOverlay.classList.add("hidden");
-    showToast(mode === "zombie" ? "산악 좀비 토벌 시작!" : "정면 설산을 향해 탐험해 보세요!");
+    state = "playing"; pausedForShop = false; startOverlay.classList.add("hidden"); applyModeUI();
+    showToast(mode === "zombie" ? "산악 좀비 토벌 시작!" : "화면을 드래그해 둘러보세요!");
     beep(320, 540, 0.14, "triangle", 0.06);
   });
 
-  function doJump() {
-    if (state !== "playing" || pausedForShop) return;
-    if (!inAir) { pvy = 11.5 * getMount().jumpMul; inAir = true; beep(240, 520, 0.1, "sine", 0.05); }
-  }
+  function doJump() { if (state === "playing" && !pausedForShop && !inAir) { pvy = 11.5 * getMount().jumpMul; inAir = true; beep(240, 520, 0.1, "sine", 0.05); } }
   function bindHold(btn, k) {
     const on = (e) => { e.preventDefault(); moveIn[k] = true; btn.classList.add("pressed"); };
     const off = () => { moveIn[k] = false; btn.classList.remove("pressed"); };
-    btn.addEventListener("pointerdown", on);
-    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, off));
+    btn.addEventListener("pointerdown", on); ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, off));
   }
   bindHold(btnUp, "up"); bindHold(btnDown, "down"); bindHold(btnLeft, "left"); bindHold(btnRight, "right");
   bindHold(btnCamL, "camL"); bindHold(btnCamR, "camR");
+  btnRun.addEventListener("click", () => { runToggle = !runToggle; btnRun.classList.toggle("active", runToggle); showToast(runToggle ? "달리기 ON" : "걷기 ON"); });
   btnJump.addEventListener("pointerdown", (e) => { e.preventDefault(); doJump(); });
   btnFire.addEventListener("pointerdown", (e) => { e.preventDefault(); fireHeld = true; btnFire.classList.add("pressed"); });
   ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btnFire.addEventListener(ev, () => { fireHeld = false; btnFire.classList.remove("pressed"); }));
@@ -812,26 +1056,31 @@
     else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") moveIn.down = true;
     else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") moveIn.left = true;
     else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") moveIn.right = true;
+    else if (e.key === "Shift") moveIn.run = true;
     else if (e.key === "q" || e.key === "Q") moveIn.camL = true;
     else if (e.key === "e" || e.key === "E") moveIn.camR = true;
     else if (e.key === " " && !e.repeat) doJump();
     else if (e.key === "f" || e.key === "F") fireHeld = true;
+    else if (e.key === "v" || e.key === "V") toggleView();
   });
   window.addEventListener("keyup", (e) => {
     if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") moveIn.up = false;
     else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") moveIn.down = false;
     else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") moveIn.left = false;
     else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") moveIn.right = false;
+    else if (e.key === "Shift") moveIn.run = false;
     else if (e.key === "q" || e.key === "Q") moveIn.camL = false;
     else if (e.key === "e" || e.key === "E") moveIn.camR = false;
     else if (e.key === "f" || e.key === "F") fireHeld = false;
   });
 
   function shoot() {
-    const g = GUNS[gunIdx]; fireCd = g.rate; muzzleFlash = 0.08;
+    const g = GUNS[gunIdx]; fireCd = g.rate; muzzleFlash = 0.09;
+    const eyeY = firstPerson ? py + 2.5 : py + 1.8;
+    const pitchSlope = -Math.tan(pitch * 0.85);
     for (let i = 0; i < g.count; i++) {
-      const a = yaw + (i - (g.count - 1) / 2) * 0.08;
-      bullets.push({ x: px, y: py + 1.2, z: pz, vx: Math.sin(a) * g.speed, vz: Math.cos(a) * g.speed, dmg: g.dmg, color: g.color, life: 1.1 });
+      const a = yaw + (i - (g.count - 1) / 2) * 0.055;
+      bullets.push({ x: px + Math.sin(yaw) * 0.9, y: eyeY, z: pz + Math.cos(yaw) * 0.9, vx: Math.sin(a) * g.speed, vy: pitchSlope * g.speed * 0.65, vz: Math.cos(a) * g.speed, dmg: g.dmg, color: g.color, life: 1.2 });
     }
     beep(660, 260, 0.06, "square", 0.035);
   }
@@ -842,30 +1091,29 @@
       py = Math.max(WATER_Y, getTerrainH(px, pz));
       return;
     }
-    const m = getMount();
+    const m = getMount(), sprinting = moveIn.run || runToggle;
     if (moveIn.camL) yaw -= 1.85 * dt;
     if (moveIn.camR) yaw += 1.85 * dt;
 
     const fwd = (moveIn.up ? 1 : 0) - (moveIn.down ? 1 : 0);
     const strafe = (moveIn.right ? 1 : 0) - (moveIn.left ? 1 : 0);
-    const moveSpd = 12.5 * m.speedMul;
+    const moveSpd = (sprinting ? 19.8 : 12.2) * m.speedMul;
     if (fwd !== 0 || strafe !== 0) {
       const sin = Math.sin(yaw), cos = Math.cos(yaw);
-      const nx = px + (sin * fwd + cos * strafe) * moveSpd * dt;
-      const nz = pz + (cos * fwd - sin * strafe) * moveSpd * dt;
-      px = Math.max(-72, Math.min(72, nx));
-      pz = Math.max(-72, Math.min(72, nz));
-      runPhase += dt * 12;
+      px = Math.max(-72, Math.min(72, px + (sin * fwd + cos * strafe) * moveSpd * dt));
+      pz = Math.max(-72, Math.min(72, pz + (cos * fwd - sin * strafe) * moveSpd * dt));
+      runPhase += dt * (sprinting ? 17 : 12);
+      if (!inAir) {
+        stepSfxCd -= dt;
+        if (stepSfxCd <= 0) { stepSfxCd = sprinting ? 0.23 : 0.34; beep(sprinting ? 135 : 112, 70, 0.045, "triangle", 0.018); }
+      }
     }
 
     const groundH = Math.max(WATER_Y + 0.1, getTerrainH(px, pz));
     if (inAir || py > groundH + 0.08) {
-      const grav = m.id === "cloud" ? 18 : 26;
-      pvy -= grav * dt; py += pvy * dt;
+      pvy -= (m.id === "cloud" ? 18 : 26) * dt; py += pvy * dt;
       if (py <= groundH) { py = groundH; pvy = 0; inAir = false; }
-    } else {
-      py += (groundH - py) * Math.min(1, dt * 14);
-    }
+    } else py += (groundH - py) * Math.min(1, dt * 14);
 
     const alt = Math.max(0, Math.round(py));
     hudAlt.textContent = alt + "m";
@@ -873,30 +1121,37 @@
     const bName = getBiomeName(getTerrainH(px, pz));
     if (bName !== lastBiome) { lastBiome = bName; biomeTag.textContent = bName; if (bName === "설산 정상") showToast("설산 정상 정복!"); }
 
-    // Coin pickups
     for (const c of worldCoins) {
       c.phase += dt * 4;
       if (!c.taken && Math.hypot(c.x - px, c.z - pz) < 2.2) {
-        c.taken = true;
-        const rw = c.big ? 100 : 15;
-        addCoins(rw);
-        showToast(c.big ? `정상 보너스 +${rw} CR!` : `+${rw} CR`);
-        beep(740, 1080, 0.07, "sine", 0.05);
+        c.taken = true; const rw = c.big ? 100 : 15; addCoins(rw);
+        showToast(c.big ? `정상 보너스 +${rw} CR!` : `+${rw} CR`); beep(740, 1080, 0.07, "sine", 0.05);
       }
     }
 
-    // Zombie Ops
+    for (const pt of particles) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt; pt.vy -= 14 * dt; pt.life -= dt; }
+    particles = particles.filter((pt) => pt.life > 0);
+
+    if (hurtFlash > 0) { hurtFlash = Math.max(0, hurtFlash - dt * 2.4); damageFlash.style.opacity = String(hurtFlash.toFixed(2)); }
+
     if (mode === "zombie") {
       if (invuln > 0) invuln = Math.max(0, invuln - dt);
+      if (muzzleFlash > 0) muzzleFlash = Math.max(0, muzzleFlash - dt);
+      if (zombieGroanCd > 0) zombieGroanCd = Math.max(0, zombieGroanCd - dt);
+      if (hitMarker > 0) { hitMarker = Math.max(0, hitMarker - dt); crosshair.classList.toggle("hit", hitMarker > 0); }
+      outOfCombat += dt;
+      if (outOfCombat > 4 && hp < maxHp) { hp = Math.min(maxHp, hp + dt * 4.5); updateZombieHud(); }
       fireCd = Math.max(0, fireCd - dt);
       if (fireHeld && fireCd <= 0) shoot();
       for (const b of bullets) {
-        b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt;
+        b.x += b.vx * dt; b.y += (b.vy || 0) * dt; b.z += b.vz * dt; b.life -= dt;
         for (const z of zombies) {
-          if (z.hp > 0 && Math.hypot(b.x - z.x, b.z - z.z) < 2.0) {
-            b.life = 0; z.hp -= b.dmg; z.hitFlash = 0.12;
+          if (z.hp > 0 && Math.hypot(b.x - z.x, b.z - z.z) < 2.2) {
+            b.life = 0; z.hp -= b.dmg; z.hitFlash = 0.14; hitMarker = 0.14;
+            crosshair.classList.add("hit"); beep(320, 140, 0.05, "square", 0.03);
             if (z.hp <= 0) {
-              kills++; addCoins(z.brute ? 40 : 15); gunXp++;
+              kills++; addCoins(z.brute ? 40 : 15); gunXp++; sfxZombieDeath();
+              for (let k = 0; k < 10; k++) particles.push({ x: z.x, y: z.y + 1.5, z: z.z, vx: (Math.random() - 0.5) * 8, vy: 3 + Math.random() * 6, vz: (Math.random() - 0.5) * 8, col: k % 2 ? "#7dff4f" : "#ff3e64", life: 0.55 });
               if (gunIdx < GUNS.length - 1 && gunXp >= GUNS[gunIdx].need) { gunIdx++; showToast(`무기 진화! Lv.${GUNS[gunIdx].lv} ${GUNS[gunIdx].name}`); }
               updateZombieHud();
             }
@@ -905,140 +1160,107 @@
         }
       }
       bullets = bullets.filter((b) => b.life > 0);
+      let nearest = 999;
       for (const z of zombies) {
         if (z.hitFlash > 0) z.hitFlash -= dt;
         const dx = px - z.x, dz = pz - z.z, d = Math.hypot(dx, dz) || 1;
-        z.x += (dx / d) * z.spd * dt; z.z += (dz / d) * z.spd * dt;
-        z.y = Math.max(WATER_Y, getTerrainH(z.x, z.z));
-        if (d < 1.6 && invuln <= 0) {
-          hp--; invuln = 1.2; updateZombieHud(); beep(180, 70, 0.18, "sawtooth", 0.07);
-          if (hp <= 0) { hp = 3; px = 0; pz = 0; showToast("캠프로 후송되었습니다"); updateZombieHud(); }
+        if (d < nearest) nearest = d;
+        z.x += (dx / d) * z.spd * dt; z.z += (dz / d) * z.spd * dt; z.y = Math.max(WATER_Y, getTerrainH(z.x, z.z));
+        if (d < 1.7 && invuln <= 0) {
+          const dmg = z.brute ? 28 : 18;
+          hp = Math.max(0, hp - dmg); invuln = 0.9; hurtFlash = 0.85; outOfCombat = 0;
+          damageFlash.style.opacity = "0.85"; sfxPlayerHurt(); updateZombieHud();
+          if (hp <= 0) { hp = maxHp; px = 0; pz = 0; showToast("캠프로 후송! 체력 회복"); updateZombieHud(); }
         }
       }
+      if (nearest < 19 && zombieGroanCd <= 0) { sfxZombieGrowl(1 - nearest / 19); zombieGroanCd = 1.6 + Math.random() * 1.4; }
       zombies = zombies.filter((z) => z.hp > 0);
       while (zombies.length < 6) spawnZombie();
     }
   }
 
-  // 3D Terrain Camera Transform (smooth third-person behind player!)
   function makeProjector() {
-    const camDist = 9.5;
-    const camH = Math.max(WATER_Y + 2.5, py) + 5.2;
-    const cx = px - Math.sin(yaw) * camDist;
-    const cz = pz - Math.cos(yaw) * camDist;
+    const camDist = firstPerson ? 0 : 9.5;
+    const camH = firstPerson ? (Math.max(WATER_Y + 1.5, py) + 2.6) : (Math.max(WATER_Y + 2.5, py) + 5.2);
+    const cx = px - Math.sin(yaw) * camDist, cz = pz - Math.cos(yaw) * camDist;
     const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-    const fov = W * 0.92;
-    const horizonY = H * 0.34;
+    const fov = W * (firstPerson ? 0.98 : 0.92);
+    const horizonY = firstPerson ? (H * (0.46 + pitch * 0.55)) : (H * (0.28 + pitch * 0.42));
     return (wx, wy, wz) => {
       const dx = wx - cx, dz = wz - cz, dy = wy - camH;
-      const rx = dx * cosY - dz * sinY;
-      const rz = dx * sinY + dz * cosY;
-      if (rz <= 0.8) return null;
+      const rx = dx * cosY - dz * sinY, rz = dx * sinY + dz * cosY;
+      if (rz <= 0.7) return null;
       const s = fov / rz;
-      return { x: W * 0.5 + rx * s, y: horizonY - (dy + rz * 0.14) * s, s, rz };
+      return { x: W * 0.5 + rx * s, y: horizonY - (dy + rz * pitch) * s, s, rz };
     };
   }
 
   function draw() {
     const proj = makeProjector();
-    const horizonY = H * 0.34;
-    const t = performance.now() / 1000;
-
-    // Scenic Daytime Sky Gradient (shifts subtly cooler at high altitude!)
+    const horizonY = firstPerson ? (H * (0.46 + pitch * 0.55)) : (H * (0.28 + pitch * 0.42));
+    const t = performance.now() / 1000, qc = QUAL_CFG[quality] || QUAL_CFG.med;
     const altRatio = Math.min(1, Math.max(0, py / 20));
     const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 80);
-    if (mode === "zombie") {
-      sky.addColorStop(0, "#10212a"); sky.addColorStop(1, "#355e58");
-    } else {
-      sky.addColorStop(0, altRatio > 0.6 ? "#1b3f73" : "#2764a6");
-      sky.addColorStop(0.65, "#6aa8d8");
-      sky.addColorStop(1, "#c8e6f5");
-    }
+    if (mode === "zombie") { sky.addColorStop(0, "#10212a"); sky.addColorStop(0.6, "#2c4d4a"); sky.addColorStop(1, "#627d78"); }
+    else { sky.addColorStop(0, altRatio > 0.6 ? "#1b3f73" : "#2764a6"); sky.addColorStop(0.65, "#6aa8d8"); sky.addColorStop(1, "#d5ecf8"); }
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
 
-    // Warm alpine sun glow
+    // Soft atmospheric alpine sun / misty moon
     const sunX = W * 0.5 - Math.sin(yaw) * W * 0.45;
-    const sg = ctx.createRadialGradient(sunX, horizonY * 0.55, 8, sunX, horizonY * 0.55, 110);
-    sg.addColorStop(0, "rgba(255,250,210,0.92)");
-    sg.addColorStop(0.25, "rgba(255,235,170,0.35)");
+    const sg = ctx.createRadialGradient(sunX, horizonY * 0.55, 8, sunX, horizonY * 0.55, 118);
+    sg.addColorStop(0, mode === "zombie" ? "rgba(210,235,220,0.8)" : "rgba(255,250,210,0.92)");
+    sg.addColorStop(0.28, mode === "zombie" ? "rgba(120,180,165,0.22)" : "rgba(255,235,170,0.34)");
     sg.addColorStop(1, "rgba(255,235,170,0)");
     ctx.fillStyle = sg; ctx.fillRect(0, 0, W, horizonY + 80);
 
-    // 3D Terrain Mesh (painter's algorithm far → near around player!)
-    const stepG = 5.5;
-    const half = 66;
-    const gx0 = Math.floor(px / stepG) * stepG;
-    const gz0 = Math.floor(pz / stepG) * stepG;
+    // Terrain mesh
+    const stepG = qc.stepG, half = qc.half;
+    const gx0 = Math.floor(px / stepG) * stepG, gz0 = Math.floor(pz / stepG) * stepG;
     const quads = [];
     for (let x = gx0 - half; x < gx0 + half; x += stepG) {
       for (let z = gz0 - half; z < gz0 + half; z += stepG) {
-        const cx = x + stepG * 0.5, cz = z + stepG * 0.5;
-        const dist = Math.hypot(cx - px, cz - pz);
-        if (dist > 72) continue;
-        const h00 = Math.max(WATER_Y, getTerrainH(x, z));
-        const h10 = Math.max(WATER_Y, getTerrainH(x + stepG, z));
-        const h11 = Math.max(WATER_Y, getTerrainH(x + stepG, z + stepG));
-        const h01 = Math.max(WATER_Y, getTerrainH(x, z + stepG));
-        const p00 = proj(x, h00, z), p10 = proj(x + stepG, h10, z);
-        const p11 = proj(x + stepG, h11, z + stepG), p01 = proj(x, h01, z + stepG);
+        if (Math.hypot(x + stepG * 0.5 - px, z + stepG * 0.5 - pz) > qc.drawDist) continue;
+        const h00 = Math.max(WATER_Y, getTerrainH(x, z)), h10 = Math.max(WATER_Y, getTerrainH(x + stepG, z));
+        const h11 = Math.max(WATER_Y, getTerrainH(x + stepG, z + stepG)), h01 = Math.max(WATER_Y, getTerrainH(x, z + stepG));
+        const p00 = proj(x, h00, z), p10 = proj(x + stepG, h10, z), p11 = proj(x + stepG, h11, z + stepG), p01 = proj(x, h01, z + stepG);
         if (!p00 || !p10 || !p11 || !p01) continue;
         const hAvg = (h00 + h10 + h11 + h01) * 0.25;
-        const slopeX = (h10 - h00) / stepG;
-        const slopeZ = (h01 - h00) / stepG;
-        const shade = Math.max(0.62, Math.min(1.24, 0.94 + slopeX * 0.32 - slopeZ * 0.28));
-        const avgRz = (p00.rz + p10.rz + p11.rz + p01.rz) * 0.25;
-        quads.push({ rz: avgRz, pts: [p00, p10, p11, p01], col: getBiomeColor(hAvg, shade), isWater: hAvg <= WATER_Y + 0.02 });
+        const shade = Math.max(0.62, Math.min(1.24, 0.94 + ((h10 - h00) / stepG) * 0.32 - ((h01 - h00) / stepG) * 0.28));
+        quads.push({ rz: (p00.rz + p10.rz + p11.rz + p01.rz) * 0.25, pts: [p00, p10, p11, p01], col: getBiomeColor(hAvg, shade), isWater: hAvg <= WATER_Y + 0.02 });
       }
     }
     quads.sort((a, b) => b.rz - a.rz);
     for (const q of quads) {
-      ctx.fillStyle = q.col;
-      ctx.beginPath();
+      ctx.fillStyle = q.col; ctx.beginPath();
       ctx.moveTo(q.pts[0].x, q.pts[0].y); ctx.lineTo(q.pts[1].x, q.pts[1].y);
       ctx.lineTo(q.pts[2].x, q.pts[2].y); ctx.lineTo(q.pts[3].x, q.pts[3].y);
       ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = q.isWater ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.06)";
-      ctx.lineWidth = 0.6; ctx.stroke();
+      ctx.strokeStyle = q.isWater ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.05)";
+      ctx.lineWidth = 0.55; ctx.stroke();
     }
 
-    // Collect depth-sorted props, coins, zombies, bullets
+    // Entities sorted far -> near
     const objs = [];
-    for (const pr of props) {
-      if (Math.hypot(pr.x - px, pr.z - pz) > 64) continue;
-      const p = proj(pr.x, pr.y, pr.z);
-      if (p) objs.push({ rz: p.rz, k: pr.kind, p, d: pr });
-    }
-    for (const c of worldCoins) {
-      if (c.taken || Math.hypot(c.x - px, c.z - pz) > 64) continue;
-      const p = proj(c.x, c.y + Math.sin(c.phase) * 0.25, c.z);
-      if (p) objs.push({ rz: p.rz, k: "coin", p, d: c });
-    }
-    for (const z of zombies) {
-      const p = proj(z.x, z.y, z.z);
-      if (p) objs.push({ rz: p.rz, k: "zombie", p, d: z });
-    }
-    for (const b of bullets) {
-      const p = proj(b.x, b.y, b.z);
-      if (p) objs.push({ rz: p.rz, k: "bullet", p, d: b });
-    }
+    for (const pr of props) { if (Math.hypot(pr.x - px, pr.z - pz) <= 66) { const p = proj(pr.x, pr.y, pr.z); if (p) objs.push({ rz: p.rz, k: pr.kind, p, d: pr }); } }
+    for (const c of worldCoins) { if (!c.taken && Math.hypot(c.x - px, c.z - pz) <= 66) { const p = proj(c.x, c.y + Math.sin(c.phase) * 0.25, c.z); if (p) objs.push({ rz: p.rz, k: "coin", p, d: c }); } }
+    for (const z of zombies) { const p = proj(z.x, z.y, z.z); if (p) objs.push({ rz: p.rz, k: "zombie", p, d: z }); }
+    for (const b of bullets) { const p = proj(b.x, b.y, b.z); if (p) objs.push({ rz: p.rz, k: "bullet", p, d: b }); }
+    for (const pt of particles) { const p = proj(pt.x, pt.y, pt.z); if (p) objs.push({ rz: p.rz, k: "particle", p, d: pt }); }
     objs.sort((a, b) => b.rz - a.rz);
 
     for (const o of objs) {
       const { p, d } = o;
       if (o.k === "tree") {
         const sc = p.s * d.s;
-        ctx.fillStyle = "#5b3a22";
-        ctx.fillRect(p.x - sc * 0.16, p.y - sc * 1.1, sc * 0.32, sc * 1.1);
-        ctx.fillStyle = "#1d5e35";
+        ctx.fillStyle = "#5b3a22"; ctx.fillRect(p.x - sc * 0.16, p.y - sc * 1.1, sc * 0.32, sc * 1.1);
+        ctx.fillStyle = mode === "zombie" ? "#1c3d2d" : "#1d5e35";
         ctx.beginPath(); ctx.moveTo(p.x, p.y - sc * 3.8); ctx.lineTo(p.x - sc * 1.35, p.y - sc * 1.0); ctx.lineTo(p.x + sc * 1.35, p.y - sc * 1.0); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#2d7d48";
+        ctx.fillStyle = mode === "zombie" ? "#26543d" : "#2d7d48";
         ctx.beginPath(); ctx.moveTo(p.x, p.y - sc * 4.7); ctx.lineTo(p.x - sc * 1.0, p.y - sc * 2.1); ctx.lineTo(p.x + sc * 1.0, p.y - sc * 2.1); ctx.closePath(); ctx.fill();
       } else if (o.k === "rock") {
         const sc = p.s * d.s;
         ctx.fillStyle = "#64748b";
         ctx.beginPath(); ctx.moveTo(p.x - sc * 1.1, p.y); ctx.lineTo(p.x - sc * 0.6, p.y - sc * 1.15); ctx.lineTo(p.x + sc * 0.4, p.y - sc * 1.3); ctx.lineTo(p.x + sc * 1.1, p.y); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,0.2)";
-        ctx.beginPath(); ctx.moveTo(p.x - sc * 0.6, p.y - sc * 1.15); ctx.lineTo(p.x + sc * 0.4, p.y - sc * 1.3); ctx.lineTo(p.x, p.y - sc * 0.5); ctx.closePath(); ctx.fill();
       } else if (o.k === "coin") {
         const r = Math.max(3, p.s * (d.big ? 0.65 : 0.38));
         ctx.shadowColor = d.big ? "#38f2b8" : "#ffc84a"; ctx.shadowBlur = d.big ? 16 : 8;
@@ -1046,69 +1268,87 @@
         ctx.beginPath(); ctx.ellipse(p.x, p.y, r * Math.max(0.35, Math.abs(Math.cos(d.phase))), r, 0, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
       } else if (o.k === "zombie") {
-        const sc = p.s * (d.brute ? 0.055 : 0.042);
+        // High-detail zombie silhouette inspired by realistic survival references
+        const sc = p.s * (d.brute ? 0.062 : 0.047);
+        const sway = Math.sin(t * 7 + d.x) * 3;
         ctx.save(); ctx.translate(p.x, p.y); ctx.scale(sc, sc);
-        ctx.fillStyle = "#182230"; ctx.fillRect(-10, -24, 20, 24);
-        ctx.fillStyle = d.hitFlash > 0 ? "#fff" : (d.brute ? "#4b8c3b" : "#7dff4f");
-        roundRect(ctx, -12, -46, 24, 24, 5); ctx.fill();
-        ctx.fillStyle = "#ff2b4a"; ctx.fillRect(-7, -38, 5, 5); ctx.fillRect(2, -38, 5, 5);
+        ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2b2f36"; roundRect(ctx, -10, -18, 8, 18, 2); c_f(ctx); roundRect(ctx, 2, -18, 8, 18, 2); c_f(ctx);
+        // Tattered olive/dark trench coat
+        ctx.fillStyle = d.hitFlash > 0 ? "#ffffff" : (d.brute ? "#2d3b28" : "#3a4033");
+        ctx.beginPath(); ctx.moveTo(-14, -44); ctx.lineTo(14, -44); ctx.lineTo(16, -16); ctx.lineTo(6, -19); ctx.lineTo(0, -14); ctx.lineTo(-7, -19); ctx.lineTo(-16, -16); ctx.closePath(); ctx.fill();
+        // Exposed dark rib-cage / wound
+        ctx.fillStyle = d.hitFlash > 0 ? "#fff" : "#4a1720"; ctx.fillRect(-5, -36, 10, 10);
+        // Outstretched reaching arms
+        ctx.fillStyle = d.hitFlash > 0 ? "#fff" : "#829c76";
+        roundRect(ctx, -23, -41 + sway * 0.4, 10, 6, 2); ctx.fill(); roundRect(ctx, 13, -41 - sway * 0.4, 10, 6, 2); ctx.fill();
+        // Pale gray-green head + sunken glowing eyes
+        ctx.fillStyle = d.hitFlash > 0 ? "#fff" : (d.brute ? "#6a825c" : "#8ca181");
+        roundRect(ctx, -11, -66, 22, 24, 6); ctx.fill();
+        ctx.fillStyle = "#090d16"; ctx.fillRect(-7, -58, 5, 5); ctx.fillRect(2, -58, 5, 5);
+        ctx.fillStyle = d.brute ? "#ff3e64" : "#84ff4f"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 9;
+        ctx.fillRect(-6, -57, 3, 3); ctx.fillRect(3, -57, 3, 3); ctx.shadowBlur = 0;
+        ctx.fillStyle = "#2b0d12"; ctx.fillRect(-5, -48, 10, 3);
+        if (d.hp < d.maxHp) { ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(-14, -76, 28, 5); ctx.fillStyle = "#ff3e64"; ctx.fillRect(-13, -75, Math.max(2, 26 * (d.hp / d.maxHp)), 3); }
         ctx.restore();
       } else if (o.k === "bullet") {
-        ctx.shadowColor = d.color; ctx.shadowBlur = 10;
-        ctx.fillStyle = d.color; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2.5, p.s * 0.14), 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
+        ctx.shadowColor = d.color; ctx.shadowBlur = 10; ctx.fillStyle = d.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2.5, p.s * 0.14), 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      } else if (o.k === "particle") {
+        ctx.fillStyle = d.col; ctx.globalAlpha = Math.max(0, d.life * 1.8);
+        ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2, p.s * 0.22), 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
       }
     }
 
-    // Draw Player
-    const pg = proj(px, Math.max(WATER_Y, getTerrainH(px, pz)), pz);
-    const pb = proj(px, py, pz);
-    if (pg && pb) {
-      ctx.fillStyle = "rgba(0,0,0,0.38)";
-      ctx.beginPath(); ctx.ellipse(pg.x, pg.y, 18, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-      const mount = getMount();
-      ctx.save(); ctx.translate(pb.x, pb.y); ctx.scale(0.95, 0.95);
-      if (mount.id === "board") { ctx.fillStyle = "#38f2b8"; roundRect(ctx, -20, -6, 40, 6, 3); ctx.fill(); }
-      else if (mount.id === "cloud") { ctx.fillStyle = "#fff8e8"; ctx.beginPath(); ctx.arc(-11, -3, 8, 0, Math.PI * 2); ctx.arc(0, -5, 11, 0, Math.PI * 2); ctx.arc(11, -3, 8, 0, Math.PI * 2); ctx.fill(); }
-      else if (mount.id === "dragon") { ctx.fillStyle = "#16a34a"; roundRect(ctx, -20, -10, 40, 12, 6); ctx.fill(); ctx.fillStyle = "#ffc84a"; ctx.fillRect(-14, -6, 28, 3); }
-      drawCyberRunner3D(ctx, getSkin(), { t, moving: moveIn.up || moveIn.down || moveIn.left || moveIn.right, runPhase, inAir, back: true, mountId: mount.id });
+    // Player (3P) or FPS Weapon Viewmodel (1P)
+    if (!firstPerson) {
+      const pg = proj(px, Math.max(WATER_Y, getTerrainH(px, pz)), pz), pb = proj(px, py, pz);
+      if (pg && pb) {
+        ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.beginPath(); ctx.ellipse(pg.x, pg.y, 18, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        const mount = getMount();
+        ctx.save(); ctx.translate(pb.x, pb.y); ctx.scale(0.95, 0.95);
+        if (mount.id === "board") { ctx.fillStyle = "#38f2b8"; roundRect(ctx, -20, -6, 40, 6, 3); ctx.fill(); }
+        else if (mount.id === "cloud") { ctx.fillStyle = "#fff8e8"; ctx.beginPath(); ctx.arc(-11, -3, 8, 0, Math.PI * 2); ctx.arc(0, -5, 11, 0, Math.PI * 2); ctx.arc(11, -3, 8, 0, Math.PI * 2); ctx.fill(); }
+        else if (mount.id === "dragon") { ctx.fillStyle = "#16a34a"; roundRect(ctx, -20, -10, 40, 12, 6); ctx.fill(); ctx.fillStyle = "#ffc84a"; ctx.fillRect(-14, -6, 28, 3); }
+        drawCyberRunner3D(ctx, getSkin(), { t, moving: moveIn.up || moveIn.down || moveIn.left || moveIn.right, runPhase, inAir, back: true, mountId: mount.id });
+        ctx.restore();
+      }
+    } else if (mode === "zombie") {
+      const recoil = muzzleFlash > 0 ? 12 : 0, g = GUNS[gunIdx];
+      const bob = (moveIn.up || moveIn.down || moveIn.left || moveIn.right) ? Math.sin(runPhase) * ((moveIn.run || runToggle) ? 8 : 5) : 0;
+      ctx.save(); ctx.translate(W * 0.72, H * 0.84 + recoil + bob); ctx.rotate(-0.18 - (muzzleFlash > 0 ? 0.08 : 0));
+      if (muzzleFlash > 0) { ctx.fillStyle = g.color; ctx.shadowColor = g.color; ctx.shadowBlur = 22; ctx.beginPath(); ctx.arc(-44, -76, 18, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
+      ctx.fillStyle = "#1e293b"; roundRect(ctx, -50, -82, 24, 88, 6); ctx.fill();
+      ctx.fillStyle = g.color; ctx.fillRect(-46, -68, 16, 6);
+      ctx.fillStyle = "#475569"; roundRect(ctx, -44, -92, 12, 18, 3); ctx.fill();
       ctx.restore();
     }
 
-    // Mini-Radar Compass!
-    drawMinimap();
+    if (showMinimap) drawMinimap();
   }
+  function c_f(c) { c.fill(); }
 
   function drawMinimap() {
-    mctx.clearRect(0, 0, 148, 148);
-    mctx.save();
-    mctx.beginPath(); mctx.arc(74, 74, 72, 0, Math.PI * 2); mctx.clip();
-    const scale = 1.65;
+    mctx.clearRect(0, 0, 144, 144); mctx.save();
+    mctx.beginPath(); mctx.arc(72, 72, 70, 0, Math.PI * 2); mctx.clip();
+    const scale = 1.6;
     for (let dx = -44; dx <= 44; dx += 6) {
       for (let dz = -44; dz <= 44; dz += 6) {
-        const h = getTerrainH(px + dx, pz + dz);
-        mctx.fillStyle = getBiomeColor(h, 1);
-        mctx.fillRect(74 + dx * scale - 5, 74 - dz * scale - 5, 11, 11);
+        mctx.fillStyle = getBiomeColor(getTerrainH(px + dx, pz + dz), 1);
+        mctx.fillRect(72 + dx * scale - 5, 72 - dz * scale - 5, 11, 11);
       }
     }
-    // Summit markers
-    for (const sm of summits) {
-      mctx.fillStyle = "#38f2b8";
-      mctx.beginPath(); mctx.arc(74 + (sm.x - px) * scale, 74 - (sm.z - pz) * scale, 4, 0, Math.PI * 2); mctx.fill();
-    }
-    // Player arrow
-    mctx.translate(74, 74); mctx.rotate(yaw);
-    mctx.fillStyle = "#ff3e64";
+    for (const sm of summits) { mctx.fillStyle = "#38f2b8"; mctx.beginPath(); mctx.arc(72 + (sm.x - px) * scale, 72 - (sm.z - pz) * scale, 4, 0, Math.PI * 2); mctx.fill(); }
+    if (mode === "zombie") { for (const z of zombies) { mctx.fillStyle = "#ff3e64"; mctx.beginPath(); mctx.arc(72 + (z.x - px) * scale, 72 - (z.z - pz) * scale, 2.5, 0, Math.PI * 2); mctx.fill(); } }
+    mctx.translate(72, 72); mctx.rotate(yaw); mctx.fillStyle = "#fff";
     mctx.beginPath(); mctx.moveTo(0, -8); mctx.lineTo(-5, 6); mctx.lineTo(5, 6); mctx.closePath(); mctx.fill();
     mctx.restore();
   }
 
   function loop(now) {
     if (!lastTime) lastTime = now;
-    const dt = Math.min(0.033, (now - lastTime) / 1000);
-    lastTime = now;
-    step(dt); draw();
-    requestAnimationFrame(loop);
+    const dt = Math.min(0.033, (now - lastTime) / 1000); lastTime = now;
+    step(dt); draw(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 })();
