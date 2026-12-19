@@ -921,6 +921,208 @@
   pickZombie.addEventListener("click", () => { mode = "zombie"; applyModeUI(); beep(220, 340, 0.09, "sawtooth", 0.06); });
   applyModeUI();
 
+  function shadeHex(hex, amt) {
+    const clean = hex.replace("#", "");
+    if (clean.length !== 6) return hex;
+    const n = parseInt(clean, 16);
+    const r = Math.max(0, Math.min(255, ((n >> 16) & 255) + amt));
+    const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
+    const b = Math.max(0, Math.min(255, (n & 255) + amt));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function drawCyberRunner3D(c, skin, opts) {
+    const facing = opts.facing >= 0 ? 1 : -1;
+    const t = opts.t || 0;
+    const vy = opts.vy || 0;
+    const isMoving = !!opts.moving;
+    const stride = isMoving ? Math.sin(t * 18) * 5.5 : (vy < -60 ? 5 : 0);
+    const jumpTilt = Math.max(-0.18, Math.min(0.18, (opts.vx || 0) * 0.00055));
+
+    c.save();
+    c.rotate(jumpTilt);
+
+    // Aura glow per skin
+    if (skin.id === "ice") { c.shadowColor = "#7ce8ff"; c.shadowBlur = 18; }
+    else if (skin.id === "gold") { c.shadowColor = "#ffc84a"; c.shadowBlur = 14; }
+    else if (skin.id === "ninja") { c.shadowColor = "#ff3e64"; c.shadowBlur = 12; }
+    else if (skin.id === "cyber") { c.shadowColor = "#ff4ec9"; c.shadowBlur = 14; }
+
+    // Twin dynamic physics headband / scarf tails
+    const ribDir = -facing;
+    const wave1 = Math.sin(t * 11) * 3.5;
+    const wave2 = Math.cos(t * 9.5 + 1.1) * 4;
+    c.strokeStyle = skin.band;
+    c.lineCap = "round";
+    c.lineWidth = 3.6;
+    c.beginPath();
+    c.moveTo(ribDir * 7, -38);
+    c.quadraticCurveTo(ribDir * 19, -35 + wave1, ribDir * 29, -29 - wave1 * 0.6);
+    c.stroke();
+    c.lineWidth = 2.4;
+    c.globalAlpha = 0.85;
+    c.beginPath();
+    c.moveTo(ribDir * 6, -37);
+    c.quadraticCurveTo(ribDir * 17, -29 + wave2, ribDir * 24, -22 + wave2 * 0.5);
+    c.stroke();
+    c.globalAlpha = 1;
+
+    // Back barbell/dumbbell for muscle skin
+    if (skin.id === "muscle") {
+      c.save();
+      c.rotate(-0.35);
+      c.fillStyle = "#64748b";
+      c.fillRect(-20, -25, 28, 3.5);
+      c.fillStyle = "#e2e8f0";
+      roundRect(c, -23, -31, 6, 15, 2); c.fill();
+      roundRect(c, 5, -31, 6, 15, 2); c.fill();
+      c.restore();
+    }
+
+    // Back leg (3D depth shaded darker)
+    c.save();
+    c.translate(-5 * facing, -16);
+    c.rotate((-stride * 0.08) * facing);
+    const bLegGrad = c.createLinearGradient(-4, 0, 4, 0);
+    bLegGrad.addColorStop(0, shadeHex(skin.legs, -35));
+    bLegGrad.addColorStop(1, shadeHex(skin.legs, -10));
+    c.fillStyle = bLegGrad;
+    roundRect(c, -4, 0, 8, 15, 3); c.fill();
+    // Tactical boot + neon sole
+    c.fillStyle = "#0b1120";
+    roundRect(c, -4.5, 11, 10, 6, 2); c.fill();
+    c.fillStyle = skin.trim;
+    c.fillRect(-4, 15.5, 9, 1.8);
+    c.restore();
+
+    // Sculpted athletic 3D torso jacket (tapered V-shape!)
+    const shoulderW = skin.id === "muscle" ? 16 : 13.5;
+    const torsoGrad = c.createLinearGradient(-shoulderW, -32, shoulderW, -14);
+    torsoGrad.addColorStop(0, shadeHex(skin.torso, 48));
+    torsoGrad.addColorStop(0.55, skin.torso);
+    torsoGrad.addColorStop(1, shadeHex(skin.torso, -46));
+    c.fillStyle = torsoGrad;
+    c.beginPath();
+    c.moveTo(-shoulderW, -30);
+    c.lineTo(shoulderW, -30);
+    c.lineTo(9.5, -14);
+    c.lineTo(-9.5, -14);
+    c.closePath();
+    c.fill();
+    // Collar + armored shoulder rim
+    c.strokeStyle = "rgba(255,255,255,0.28)";
+    c.lineWidth = 1.1;
+    c.stroke();
+    // Glowing chest energy stripe
+    c.fillStyle = skin.trim;
+    c.fillRect(-2.5, -28, 5, 13);
+    c.fillRect(-9.5, -16, 19, 2.8);
+
+    // Front leg (brighter 3D rim light)
+    c.save();
+    c.translate(5 * facing, -16);
+    c.rotate((stride * 0.085) * facing);
+    const fLegGrad = c.createLinearGradient(-4, 0, 4, 0);
+    fLegGrad.addColorStop(0, shadeHex(skin.legs, 26));
+    fLegGrad.addColorStop(1, shadeHex(skin.legs, -24));
+    c.fillStyle = fLegGrad;
+    roundRect(c, -4.2, 0, 8.5, 15, 3); c.fill();
+    c.fillStyle = "#111827";
+    roundRect(c, -4.5, 11, 10.5, 6, 2); c.fill();
+    c.fillStyle = skin.band;
+    c.fillRect(-4, 15.5, 9.5, 2);
+    c.restore();
+
+    // Front dynamic arm sleeve
+    c.save();
+    c.translate(-facing * (shoulderW - 2), -27);
+    c.rotate((stride * 0.06) * facing);
+    c.fillStyle = shadeHex(skin.torso, 22);
+    roundRect(c, -3.5, 0, 7, 13, 3); c.fill();
+    c.fillStyle = "#0f172a";
+    c.beginPath(); c.arc(0, 13, 3.2, 0, Math.PI * 2); c.fill();
+    c.restore();
+
+    // 3D Sculpted Head / Cyber Helmet (slightly tapered jaw!)
+    const headGrad = c.createLinearGradient(-10, -49, 10, -31);
+    headGrad.addColorStop(0, shadeHex(skin.head, 42));
+    headGrad.addColorStop(0.6, skin.head);
+    headGrad.addColorStop(1, shadeHex(skin.head, -44));
+    c.fillStyle = headGrad;
+    c.beginPath();
+    c.moveTo(-10.5, -47);
+    c.lineTo(10.5, -47);
+    c.lineTo(9.5, -34);
+    c.lineTo(0, -31);
+    c.lineTo(-9.5, -34);
+    c.closePath();
+    c.fill();
+
+    // Spiky swept cyberpunk hair / hood crest
+    if (skin.id !== "ninja") {
+      c.fillStyle = skin.id === "gold" ? "#b45309" : (skin.id === "cyber" ? "#ec4899" : (skin.id === "ice" ? "#0284c7" : "#111827"));
+      c.beginPath();
+      c.moveTo(-11, -44);
+      c.lineTo(-9 - facing * 4, -54);
+      c.lineTo(-2, -49);
+      c.lineTo(3 - facing * 2, -56);
+      c.lineTo(9, -49);
+      c.lineTo(12, -43);
+      c.closePath();
+      c.fill();
+    } else {
+      // Sleek matte ninja hood crest
+      c.fillStyle = "#0f172a";
+      c.beginPath();
+      c.moveTo(-11.5, -45); c.lineTo(0, -54); c.lineTo(11.5, -45); c.closePath(); c.fill();
+    }
+
+    // Headband wrap
+    c.fillStyle = skin.band;
+    roundRect(c, -11.5, -44, 23, 4.2, 2); c.fill();
+
+    // Floating Crown for Gold Titan
+    if (skin.id === "gold") {
+      const floatY = Math.sin(t * 5) * 1.5;
+      c.fillStyle = "#ffc84a";
+      c.beginPath();
+      c.moveTo(-9, -51 + floatY); c.lineTo(-6, -59 + floatY); c.lineTo(0, -54 + floatY);
+      c.lineTo(6, -59 + floatY); c.lineTo(9, -51 + floatY); c.closePath(); c.fill();
+    }
+
+    // Glowing Cyberpunk Visor & Sharp Eyes
+    c.shadowBlur = 0;
+    const vx = facing * 2.2;
+    c.fillStyle = "#090d16";
+    roundRect(c, -8.5 + vx, -39.5, 17, 6.2, 2.5); c.fill();
+    const eyeGlow = skin.id === "ninja" ? "#ff3e64" : (skin.id === "gold" ? "#ffc84a" : (skin.id === "cyber" ? "#ff5ce1" : "#38f2b8"));
+    c.shadowColor = eyeGlow; c.shadowBlur = 8;
+    c.fillStyle = eyeGlow;
+    c.fillRect(-5.5 + vx, -37.8, 4.2, 2.6);
+    c.fillRect(1.8 + vx, -37.8, 4.2, 2.6);
+    c.shadowBlur = 0;
+
+    // Optional Zombie Ops energy weapon
+    if (opts.withGun) {
+      const g = GUNS[gunIdx];
+      const gx = facing >= 0 ? 7 : -25 - gunIdx * 2;
+      c.fillStyle = gunIdx >= 4 ? "#a855f7" : (gunIdx >= 3 ? "#38f2b8" : "#cbd5e1");
+      roundRect(c, gx, -24, 18 + gunIdx * 2, 7.5, 2.5); c.fill();
+      c.fillStyle = g.color;
+      c.fillRect(gx + (facing >= 0 ? 12 + gunIdx * 2 : 1), -22.5, 5, 4);
+      if (opts.muzzleFlash > 0) {
+        c.shadowColor = g.color; c.shadowBlur = 16;
+        c.fillStyle = "#ffffff";
+        c.beginPath();
+        c.arc(facing >= 0 ? gx + 20 + gunIdx * 2 : gx - 2, -20.5, 7, 0, Math.PI * 2);
+        c.fill();
+        c.shadowBlur = 0;
+      }
+    }
+
+    c.restore();
+  }
+
   function renderItemPreviewCanvas(kind, item) {
     const cv = document.createElement("canvas");
     cv.width = 192;
@@ -928,62 +1130,23 @@
     const pctx = cv.getContext("2d");
     pctx.save();
     pctx.scale(2, 2);
-    const cx = 48, by = 58;
+    const cx = 48, by = 60;
 
-    // subtle platform pedestal
-    pctx.fillStyle = "rgba(56,242,184,0.22)";
-    roundRect(pctx, cx - 26, by, 52, 6, 3);
-    pctx.fill();
-    pctx.fillStyle = "rgba(56,242,184,0.65)";
-    pctx.fillRect(cx - 22, by, 44, 2);
+    // 3D Holographic turntable pedestal
+    pctx.fillStyle = "rgba(56,242,184,0.16)";
+    pctx.beginPath(); pctx.ellipse(cx, by + 2, 26, 6.5, 0, 0, Math.PI * 2); pctx.fill();
+    pctx.strokeStyle = "rgba(56,242,184,0.68)";
+    pctx.lineWidth = 1.4;
+    pctx.beginPath(); pctx.ellipse(cx, by + 1, 22, 4.5, 0, 0, Math.PI * 2); pctx.stroke();
 
     if (kind === "skins") {
       pctx.save();
-      pctx.translate(cx, by - 1);
-      if (item.id === "ice") { pctx.shadowColor = "#7ce8ff"; pctx.shadowBlur = 14; }
-      if (item.id === "gold") { pctx.shadowColor = "#ffc84a"; pctx.shadowBlur = 12; }
-      if (item.id === "ninja") { pctx.shadowColor = "#ff3e64"; pctx.shadowBlur = 10; }
-      // Flowing ribbon behind head
-      pctx.strokeStyle = item.band;
-      pctx.lineWidth = 3;
-      pctx.beginPath();
-      pctx.moveTo(-11, -35);
-      pctx.quadraticCurveTo(-22, -32, -26, -26);
-      pctx.stroke();
-      // Legs & boots
-      pctx.fillStyle = item.legs;
-      pctx.fillRect(-10, -11, 8, 11);
-      pctx.fillRect(2, -11, 8, 11);
-      // Torso jacket
-      pctx.fillStyle = item.torso;
-      roundRect(pctx, -13, -26, 26, 17, 4); pctx.fill();
-      pctx.fillStyle = item.trim;
-      pctx.fillRect(-13, -13, 26, 3);
-      pctx.fillStyle = "rgba(255,255,255,0.22)";
-      pctx.fillRect(-10, -24, 6, 11);
-      if (item.id === "muscle") {
-        pctx.fillStyle = "#94a3b8";
-        pctx.fillRect(-19, -23, 6, 10);
-        pctx.fillRect(-21, -25, 10, 4);
-        pctx.fillRect(-21, -15, 10, 4);
-      }
-      // Head & visor
-      pctx.fillStyle = item.head;
-      roundRect(pctx, -12, -42, 24, 18, 4); pctx.fill();
-      pctx.fillStyle = item.band;
-      pctx.fillRect(-12, -38, 24, 4);
-      if (item.id === "gold") {
-        pctx.fillStyle = "#ffc84a";
-        pctx.beginPath();
-        pctx.moveTo(-9, -42); pctx.lineTo(-6, -49); pctx.lineTo(0, -44); pctx.lineTo(6, -49); pctx.lineTo(9, -42);
-        pctx.closePath(); pctx.fill();
-      }
-      pctx.fillStyle = item.id === "ninja" ? "#ff3e64" : (item.id === "cyber" ? "#38f2b8" : "#0b1020");
-      pctx.fillRect(-4, -31, 4, 4);
-      pctx.fillRect(3, -31, 4, 4);
+      pctx.translate(cx, by);
+      pctx.scale(0.95, 0.95);
+      drawCyberRunner3D(pctx, item, { facing: 1, t: 0.7, moving: true, vy: -80, vx: 60 });
       pctx.restore();
     } else {
-      // Mount preview
+      // 3D Mount preview
       pctx.save();
       if (item.id === "none") {
         pctx.strokeStyle = "rgba(255,255,255,0.35)";
@@ -1823,59 +1986,98 @@
     ctx.save();
     ctx.translate(0, -cameraY);
 
-    // Sleek metallic neon-rail platforms
+    // 3D Extruded Perspective Neon-Slab Platforms
     for (const plat of platforms) {
       if (plat.broken) continue;
       const by = plat.y + plat.bounce * 5;
       let topColor = mode === "zombie" ? "#2de08b" : "#38f2b8";
-      let chassisColor = "#0f172a";
-      if (plat.type === "move") { topColor = "#46a8ff"; chassisColor = "#0f213d"; }
-      else if (plat.type === "spring") { topColor = "#ffc84a"; chassisColor = "#2c1e06"; }
-      else if (plat.type === "fragile") { topColor = "#ff3e64"; chassisColor = "#2f0f19"; }
+      let sideColor = mode === "zombie" ? "#0d4a30" : "#0f4236";
+      let chassisColor = "#0b1224";
+      if (plat.type === "move") { topColor = "#46a8ff"; sideColor = "#123a6b"; chassisColor = "#0d1b33"; }
+      else if (plat.type === "spring") { topColor = "#ffc84a"; sideColor = "#7a4906"; chassisColor = "#241604"; }
+      else if (plat.type === "fragile") { topColor = "#ff3e64"; sideColor = "#6e1326"; chassisColor = "#280b13"; }
 
+      // Perspective 3D top deck extrusion leaning toward center X
+      const centerDx = ((plat.x + plat.w / 2) - W / 2) / (W / 2);
+      const skewX = -centerDx * 11;
+      const deckDepth = 10;
+
+      // Ground underside drop shadow
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      roundRect(ctx, plat.x + 2, by + plat.h + 4, plat.w - 4, 6, 3); ctx.fill();
+
+      // 3D Top deck quad (gives true vertical elevation feel!)
       ctx.shadowColor = topColor; ctx.shadowBlur = 14;
-      ctx.fillStyle = chassisColor; roundRect(ctx, plat.x, by + 2, plat.w, plat.h, 4); ctx.fill();
+      const topGrad = ctx.createLinearGradient(plat.x, by - deckDepth, plat.x, by + 2);
+      topGrad.addColorStop(0, shadeHex(topColor, 48));
+      topGrad.addColorStop(1, topColor);
+      ctx.fillStyle = topGrad;
+      ctx.beginPath();
+      ctx.moveTo(plat.x + skewX, by - deckDepth);
+      ctx.lineTo(plat.x + plat.w + skewX, by - deckDepth);
+      ctx.lineTo(plat.x + plat.w, by + 2);
+      ctx.lineTo(plat.x, by + 2);
+      ctx.closePath();
+      ctx.fill();
       ctx.shadowBlur = 0;
 
-      // Glowing neon top deck
-      ctx.fillStyle = topColor; roundRect(ctx, plat.x, by, plat.w, 4.5, 2); ctx.fill();
-      // Subtle specular highlight
-      ctx.fillStyle = "rgba(255,255,255,0.58)"; ctx.fillRect(plat.x + 8, by + 1, Math.max(8, plat.w - 16), 1.5);
-      // Side rim edge
-      ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1;
-      roundRect(ctx, plat.x + 0.5, by + 2.5, plat.w - 1, plat.h - 1, 4); ctx.stroke();
+      // 3D Front beveled chassis face
+      const faceGrad = ctx.createLinearGradient(plat.x, by, plat.x, by + plat.h + 4);
+      faceGrad.addColorStop(0, sideColor);
+      faceGrad.addColorStop(1, chassisColor);
+      ctx.fillStyle = faceGrad;
+      ctx.beginPath();
+      ctx.moveTo(plat.x, by + 1);
+      ctx.lineTo(plat.x + plat.w, by + 1);
+      ctx.lineTo(plat.x + plat.w, by + plat.h + 2);
+      ctx.lineTo(plat.x, by + plat.h + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp 3D rim edge highlight
+      ctx.fillStyle = "rgba(255,255,255,0.62)";
+      ctx.fillRect(plat.x + 4, by + 0.5, plat.w - 8, 1.5);
+      ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 0.8;
+      ctx.strokeRect(plat.x + 0.5, by + 1.5, plat.w - 1, plat.h);
 
       if (plat.type === "fragile") {
-        // Diagonal hazard slashes
-        ctx.fillStyle = "rgba(255, 62, 100, 0.36)";
+        ctx.fillStyle = "rgba(255, 62, 100, 0.45)";
         for (let sx = plat.x + 10; sx < plat.x + plat.w - 10; sx += 14) {
-          ctx.fillRect(sx, by + 6, 5, plat.h - 8);
+          ctx.fillRect(sx, by + 5, 5, plat.h - 6);
         }
       }
       if (plat.type === "move") {
-        ctx.fillStyle = "rgba(70, 168, 255, 0.55)";
-        ctx.fillRect(plat.x + 5, by + plat.h - 2, 10, 2);
-        ctx.fillRect(plat.x + plat.w - 15, by + plat.h - 2, 10, 2);
+        ctx.fillStyle = "rgba(70, 168, 255, 0.7)";
+        ctx.fillRect(plat.x + 6, by + plat.h - 2, 10, 2);
+        ctx.fillRect(plat.x + plat.w - 16, by + plat.h - 2, 10, 2);
       }
       if (plat.type === "spring") {
-        ctx.fillStyle = "#ffe9a8";
-        roundRect(ctx, plat.x + plat.w / 2 - 14, by - 5, 28, 5, 2); ctx.fill();
+        // 3D spring coil pedestal
+        ctx.fillStyle = "#fff5d6";
+        ctx.beginPath();
+        ctx.ellipse(plat.x + plat.w / 2, by - deckDepth / 2 - 2, 15, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
       if (plat.floorNum > 0 && plat.floorNum % 10 === 0) {
-        ctx.fillStyle = "rgba(220,240,255,0.62)";
+        ctx.fillStyle = "rgba(220,240,255,0.75)";
         ctx.font = "700 10px 'JetBrains Mono', Pretendard, sans-serif";
-        ctx.fillText(plat.floorNum + "F", plat.x + 4, by - 8);
+        ctx.fillText(plat.floorNum + "F", plat.x + skewX + 4, by - deckDepth - 6);
       }
     }
 
-    // Coins
+    // 3D Spinning Gold Coins
     for (const c of coins) {
       if (c.taken) continue;
       const cy = c.y + Math.sin(c.phase) * 4;
-      ctx.shadowColor = "#ffbe3b"; ctx.shadowBlur = 9;
-      ctx.fillStyle = "#ffbe3b"; ctx.beginPath(); ctx.arc(c.x, cy, c.r, 0, Math.PI * 2); ctx.fill();
+      const spin = Math.max(0.28, Math.abs(Math.cos(c.phase * 1.4)));
+      ctx.shadowColor = "#ffc84a"; ctx.shadowBlur = 12;
+      ctx.fillStyle = "#b8740e";
+      ctx.beginPath(); ctx.ellipse(c.x + 1.5, cy, c.r * spin, c.r, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffc84a";
+      ctx.beginPath(); ctx.ellipse(c.x, cy, c.r * spin, c.r, 0, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.fillStyle = "#fff4cc"; ctx.beginPath(); ctx.arc(c.x - 2, cy - 2, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff6cc";
+      ctx.beginPath(); ctx.ellipse(c.x - 1, cy - 2, c.r * 0.4 * spin, c.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
     }
 
     // Medkits
@@ -1931,72 +2133,18 @@
       ctx.save();
       ctx.translate(cx, by - (mount.id === "board" || mount.id === "dragon" ? 3 : 0));
       ctx.scale(player.sx, player.sy);
-
-      if (skin.id === "ice") {
-        ctx.shadowColor = "#7ce8ff";
-        ctx.shadowBlur = 16;
-      }
-
-      // Flowing dynamic headband ribbon
-      const ribWave = Math.sin(t * 10) * 3;
-      const ribDir = player.facing >= 0 ? -1 : 1;
-      ctx.strokeStyle = skin.band;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(ribDir * 11, -35);
-      ctx.quadraticCurveTo(ribDir * 22, -32 + ribWave, ribDir * 28, -26 - ribWave * 0.5);
-      ctx.stroke();
-
-      // Legs
-      ctx.fillStyle = skin.legs;
-      ctx.fillRect(-10, -10, 8, 10);
-      ctx.fillRect(2, -10, 8, 10);
-      // Torso jacket with crisp rim highlight
-      ctx.fillStyle = skin.torso;
-      roundRect(ctx, -13, -24, 26, 16, 4); ctx.fill();
-      ctx.fillStyle = skin.trim;
-      ctx.fillRect(-13, -12, 26, 3);
-      ctx.fillStyle = "rgba(255,255,255,0.22)";
-      ctx.fillRect(-11, -22, 6, 10);
-      // Muscle dumbbell on back
-      if (skin.id === "muscle") {
-        ctx.fillStyle = "#94a3b8";
-        ctx.fillRect(-18, -22, 6, 10);
-        ctx.fillRect(-20, -24, 10, 4);
-        ctx.fillRect(-20, -14, 10, 4);
-      }
-      // Head
-      ctx.fillStyle = skin.head;
-      roundRect(ctx, -12, -40, 24, 18, 5); ctx.fill();
-      // Band / Visor
-      ctx.fillStyle = skin.band;
-      ctx.fillRect(-12, -37, 24, 4);
-      if (skin.id === "gold") {
-        ctx.fillStyle = "#ffbe3b";
-        ctx.beginPath();
-        ctx.moveTo(-9, -40); ctx.lineTo(-6, -47); ctx.lineTo(0, -42); ctx.lineTo(6, -47); ctx.lineTo(9, -40);
-        ctx.closePath(); ctx.fill();
-      }
-      // Eyes
-      const ex = player.facing * 2.5;
-      ctx.fillStyle = skin.id === "ninja" ? "#ff4f6d" : (skin.id === "cyber" ? "#38f2b8" : "#0f172a");
-      ctx.fillRect(-5 + ex, -30, 3.5, 4.5);
-      ctx.fillRect(3 + ex, -30, 3.5, 4.5);
-      ctx.shadowBlur = 0;
-
-      // Gun in Zombie mode
-      if (mode === "zombie") {
-        const g = GUNS[gunIdx];
-        ctx.fillStyle = gunIdx >= 4 ? "#b77dff" : (gunIdx >= 3 ? "#38f2b8" : "#cbd5e1");
-        const gx = player.facing >= 0 ? 10 : -24;
-        roundRect(ctx, gx, -22, 14 + gunIdx * 2, 7, 2); ctx.fill();
-        if (muzzleFlash > 0) {
-          ctx.fillStyle = g.color;
-          ctx.beginPath();
-          ctx.arc(player.facing >= 0 ? gx + 16 + gunIdx * 2 : gx - 2, -18.5, 7, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
+      // Contact shadow oval
+      ctx.fillStyle = "rgba(0,0,0,0.4)";
+      ctx.beginPath(); ctx.ellipse(0, 1, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
+      drawCyberRunner3D(ctx, skin, {
+        facing: player.facing,
+        t,
+        vy: player.vy,
+        vx: player.vx,
+        moving: Math.abs(player.vx) > 25,
+        withGun: mode === "zombie",
+        muzzleFlash
+      });
       ctx.restore();
     }
 
