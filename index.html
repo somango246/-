@@ -536,14 +536,16 @@
   }
 
   .item-preview {
-    width: 68px;
-    height: 58px;
+    width: 74px;
+    height: 64px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 12px;
-    background: rgba(0, 0, 0, 0.28);
-    font-size: 28px;
+    border-radius: 14px;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.24), rgba(56, 242, 184, 0.12) 65%, rgba(255, 255, 255, 0.08));
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 36px;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
   }
 
   .item-name { font-size: 14px; font-weight: 700; color: #fff; }
@@ -818,6 +820,7 @@
   let zBestFloor = parseInt(localStorage.getItem(KEY_Z_BEST_FLOOR) || "0", 10) || 0;
   let zBestScore = parseInt(localStorage.getItem(KEY_Z_BEST_SCORE) || "0", 10) || 0;
   let zBestKills = parseInt(localStorage.getItem(KEY_Z_BEST_KILLS) || "0", 10) || 0;
+  let runNewBest = false;
   let coinsTotal = parseInt(localStorage.getItem(KEY_COINS) || "0", 10) || 0;
   let ownedSkins = loadList(KEY_OWNED_SKINS, ["default"]);
   let equippedSkin = localStorage.getItem(KEY_EQ_SKIN) || "default";
@@ -1230,10 +1233,31 @@
     shopOverlay.classList.add("hidden");
   }
 
+  function persistBestNow() {
+    let changed = false;
+    if (mode === "zombie") {
+      if (floor > zBestFloor) { zBestFloor = floor; localStorage.setItem(KEY_Z_BEST_FLOOR, String(zBestFloor)); changed = true; }
+      if (score > zBestScore) { zBestScore = score; localStorage.setItem(KEY_Z_BEST_SCORE, String(zBestScore)); changed = true; }
+      if (kills > zBestKills) { zBestKills = kills; localStorage.setItem(KEY_Z_BEST_KILLS, String(zBestKills)); changed = true; }
+    } else {
+      if (floor > bestFloor) { bestFloor = floor; localStorage.setItem(KEY_BEST_FLOOR, String(bestFloor)); changed = true; }
+      if (score > bestScore) { bestScore = score; localStorage.setItem(KEY_BEST_SCORE, String(bestScore)); changed = true; }
+    }
+    if (changed) {
+      runNewBest = true;
+      refreshBestUI();
+    }
+    return changed;
+  }
+
+  window.addEventListener("beforeunload", () => { if (state === "playing") persistBestNow(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && state === "playing") persistBestNow(); });
+
   function startGame() {
     ensureAudio();
     applyModeUI();
     resetWorld();
+    runNewBest = false;
     state = "playing";
     pausedForShop = false;
     startOverlay.classList.add("hidden");
@@ -1253,11 +1277,9 @@
     addCoins(floorBonusCoins);
     overEarnedBanner.textContent = `🪙 +${runCoins} 코인 획득! (층 보너스 +${floorBonusCoins})`;
 
-    let isNew = false;
+    const updatedAtEnd = persistBestNow();
+    const isNew = runNewBest || updatedAtEnd;
     if (mode === "zombie") {
-      if (floor > zBestFloor) { zBestFloor = floor; localStorage.setItem(KEY_Z_BEST_FLOOR, String(zBestFloor)); isNew = true; }
-      if (score > zBestScore) { zBestScore = score; localStorage.setItem(KEY_Z_BEST_SCORE, String(zBestScore)); isNew = true; }
-      if (kills > zBestKills) { zBestKills = kills; localStorage.setItem(KEY_Z_BEST_KILLS, String(zBestKills)); isNew = true; }
       overTitle.textContent = reason === "hp" ? "좀비에게 당했어요!" : "떨어졌어요!";
       overTitle.classList.add("zombie-title");
       overMidLabel.textContent = "처치";
@@ -1266,8 +1288,6 @@
       overBest.textContent = zBestFloor + "F";
       overMsg.textContent = kills >= 15 ? `Lv.${GUNS[gunIdx].lv} ${GUNS[gunIdx].name}으로 ${kills}마리 소탕! 🔥` : "코인으로 스킨·탈것 사면 더 쉬워져요!";
     } else {
-      if (floor > bestFloor) { bestFloor = floor; localStorage.setItem(KEY_BEST_FLOOR, String(bestFloor)); isNew = true; }
-      if (score > bestScore) { bestScore = score; localStorage.setItem(KEY_BEST_SCORE, String(bestScore)); isNew = true; }
       overTitle.textContent = "떨어졌어요!";
       overTitle.classList.remove("zombie-title");
       overMidLabel.textContent = "점수";
@@ -1574,6 +1594,7 @@
 
     score = floor * 10 + bonusScore;
     hudFloor.textContent = floor + "F";
+    persistBestNow();
 
     const targetCam = Math.min(cameraY, player.y - H * 0.44);
     cameraY += (targetCam - cameraY) * Math.min(1, dt * 8.5);
