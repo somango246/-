@@ -234,6 +234,13 @@
   .buy-name { font-size: 13px; font-weight: 800; }
   .buy-spec { font-size: 10.5px; color: rgba(236,232,225,0.68); margin: 2px 0 6px; }
   .buy-price { font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #ffc84a; font-weight: 700; }
+  .mode-tabs { display: flex; gap: 6px; width: 100%; max-width: 390px; }
+  .mode-tab {
+    flex: 1; padding: 9px 6px; border-radius: 6px; border: 1.5px solid rgba(236,232,225,0.2);
+    background: rgba(15,25,35,0.72); color: rgba(236,232,225,0.78); font-size: 12px; font-weight: 800;
+    cursor: pointer; text-align: center;
+  }
+  .mode-tab.active { border-color: #ff4655; background: rgba(255,70,85,0.22); color: #fff; box-shadow: 0 0 12px rgba(255,70,85,0.28); }
   .buy-head { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 400px; }
 
   /* Portrait Phone Layout (zero overlap, clean thumb reach!) */
@@ -333,6 +340,7 @@
 
       <div class="right-pad">
         <div class="sub-actions">
+          <button class="ctrl-btn mini-btn" id="btnSwap" aria-label="총 교체">🔄</button>
           <button class="ctrl-btn mini-btn" id="btnAds">ADS</button>
           <button class="ctrl-btn mini-btn" id="btnReload">R</button>
         </div>
@@ -347,7 +355,12 @@
     <div class="overlay" id="startOverlay">
       <div class="val-tag">5v5 TACTICAL FPS · 1ST PERSON</div>
       <h1 class="val-title">발로란트 <span>택티컬</span></h1>
-      <p class="val-sub">A/B 사이트에 스파이크를 설치하거나 적 요원을 모두 처치해 라운드를 따내세요. <b>4라운드 선승!</b></p>
+      <p class="val-sub" id="modeDesc">A/B 사이트에 스파이크를 설치하거나 적 요원을 모두 처치해 라운드를 따내세요. <b>4라운드 선승!</b></p>
+      <div class="mode-tabs" id="modeTabs">
+        <button class="mode-tab active" data-mode="standard">🎯 일반전</button>
+        <button class="mode-tab" data-mode="deathmatch">⚡ 데스매치</button>
+        <button class="mode-tab" data-mode="headshot">💀 헤드샷전</button>
+      </div>
       <div class="stat-grid">
         <div class="stat-card"><b>🎯 헤드샷 판정</b>머리 적중 시 2.6배 · 밴달 원탭!</div>
         <div class="stat-card"><b>💨 전술 스킬</b>Q 연막탄 · E 섬광탄 · X 칼날 폭풍</div>
@@ -486,8 +499,8 @@
   function sfxHeadshot() { sfx(1380, 1980, 0.11, "sine", 0.11); setTimeout(() => sfx(880, 440, 0.12, "triangle", 0.06), 60); }
 
   // Game State
-  let mode = "menu", allyScore = 0, enemyScore = 0, roundNum = 1, roundTimer = 90;
-  let credits = 800, gunId = "classic", ammo = 12, reserve = 36, reloadCd = 0, fireCd = 0;
+  let mode = "menu", gameMode = "standard", dmKills = 0, allyScore = 0, enemyScore = 0, roundNum = 1, roundTimer = 90;
+  let credits = 2900, gunId = "classic", ownedGuns = new Set(["classic"]), gunAmmoMap = {}, ammo = 12, reserve = 36, reloadCd = 0, fireCd = 0;
   let hp = 100, shield = 25, px = 32, pz = 54, yaw = Math.PI, pitch = 0, ads = false;
   let smokeLeft = 1, flashLeft = 1, ultCharge = 0, ultActive = false, ultTimer = 0;
   let spikePlanted = false, spikeTimer = 28, spikeX = 0, spikeZ = 0, activeSite = null;
@@ -517,18 +530,28 @@
   }
 
   function startRound(resetMatch = false) {
-    if (resetMatch) { allyScore = 0; enemyScore = 0; roundNum = 1; credits = 800; gunId = "classic"; shield = 25; ultCharge = 0; }
+    if (resetMatch) {
+      allyScore = 0; enemyScore = 0; roundNum = 1; dmKills = 0; shield = 25; ultCharge = 0; gunAmmoMap = {};
+      if (gameMode === "deathmatch") {
+        credits = 9900; ownedGuns = new Set(GUNS.map((g) => g.id)); gunId = "vandal"; shield = 50;
+      } else if (gameMode === "headshot") {
+        credits = 9900; ownedGuns = new Set(["classic", "vandal", "operator"]); gunId = "vandal"; shield = 50;
+      } else {
+        credits = 2900; ownedGuns = new Set(["classic"]); gunId = "classic";
+      }
+    }
     px = 32; pz = 54; yaw = Math.PI; pitch = 0; hp = 100; ads = false; ultActive = false; ultTimer = 0;
     const g = getGun(); ammo = g.mag; reserve = g.res; reloadCd = 0; fireCd = 0;
     smokeLeft = 1; flashLeft = 1; smokes = []; tracers = [];
-    spikePlanted = false; spikeTimer = 28; roundTimer = 90; killStreak = 0;
+    spikePlanted = false; spikeTimer = 28; roundTimer = gameMode === "deathmatch" ? 180 : 90; killStreak = 0;
     spawnEnemies();
     mode = "playing";
     document.getElementById("startOverlay").classList.add("hidden");
     document.getElementById("endOverlay").classList.add("hidden");
     document.getElementById("crosshair").classList.remove("hidden");
     updateHud();
-    showToast(`ROUND ${roundNum} · A/B 사이트 진입!`);
+    const msg = gameMode === "deathmatch" ? "데스매치 · 15킬 선승! (전 무기 개방)" : (gameMode === "headshot" ? "헤드샷 전용 · 머리만 데미지!" : `ROUND ${roundNum} · A/B 사이트 진입!`);
+    showToast(msg);
   }
 
   function endRound(win, reason) {
@@ -550,9 +573,9 @@
   }
 
   function updateHud() {
-    document.getElementById("scAlly").textContent = allyScore;
-    document.getElementById("scEnemy").textContent = enemyScore;
-    document.getElementById("scRound").textContent = spikePlanted ? "SPIKE!" : `ROUND ${roundNum}`;
+    document.getElementById("scAlly").textContent = gameMode === "deathmatch" ? dmKills : allyScore;
+    document.getElementById("scEnemy").textContent = gameMode === "deathmatch" ? 15 : enemyScore;
+    document.getElementById("scRound").textContent = spikePlanted ? "SPIKE!" : (gameMode === "deathmatch" ? "DM 15킬" : (gameMode === "headshot" ? `HS R${roundNum}` : `ROUND ${roundNum}`));
     const sec = Math.max(0, Math.ceil(spikePlanted ? spikeTimer : roundTimer));
     const tEl = document.getElementById("scTime");
     tEl.textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
@@ -571,20 +594,48 @@
     document.getElementById("crosshair").classList.toggle("ads", ads);
   }
 
+  function equipGun(id, silent = false) {
+    const prev = getGun();
+    gunAmmoMap[prev.id] = { ammo, reserve };
+    gunId = id;
+    const g = getGun();
+    const saved = gunAmmoMap[id];
+    ammo = saved ? saved.ammo : g.mag;
+    reserve = saved ? saved.reserve : g.res;
+    reloadCd = 0; fireCd = 0; ads = false;
+    if (!silent) { showToast(`${g.name} 장착!`); sfx(460, 680, 0.06, "triangle", 0.05); }
+    updateHud();
+  }
+  function cycleOwnedGun() {
+    const list = GUNS.filter((g) => ownedGuns.has(g.id));
+    if (list.length <= 1) {
+      showToast("상점(B)에서 총을 먼저 구매해 주세요!");
+      return;
+    }
+    const idx = list.findIndex((g) => g.id === gunId);
+    equipGun(list[(idx + 1) % list.length].id);
+  }
+
   function renderBuy() {
     document.getElementById("buyCred").textContent = credits;
     const grid = document.getElementById("buyGrid"); grid.innerHTML = "";
     for (const g of GUNS) {
       const card = document.createElement("div");
       const eq = gunId === g.id;
-      card.className = "buy-card" + (eq ? " eq" : (credits < g.price ? " poor" : ""));
-      card.innerHTML = `<div class="buy-name">${g.name}</div><div class="buy-spec">피해 ${g.dmg} · 탄창 ${g.mag} · ${g.auto ? "연사" : "단발"}</div><div class="buy-price">${eq ? "장착 중 ✓" : (g.price === 0 ? "무료" : "¤ " + g.price)}</div>`;
+      const owned = ownedGuns.has(g.id);
+      card.className = "buy-card" + (eq ? " eq" : (!owned && credits < g.price ? " poor" : ""));
+      const label = eq ? "장착 중 ✓" : (owned ? "장착하기" : (g.price === 0 ? "무료" : "¤ " + g.price));
+      card.innerHTML = `<div class="buy-name">${g.name}</div><div class="buy-spec">피해 ${g.dmg} · 탄창 ${g.mag} · ${g.auto ? "연사" : "단발"}</div><div class="buy-price">${label}</div>`;
       card.onclick = () => {
         if (eq) return;
+        if (owned) { equipGun(g.id); renderBuy(); return; }
         if (credits < g.price) { showToast("자금이 부족해요!"); return; }
-        credits -= g.price; gunId = g.id; ammo = g.mag; reserve = g.res; reloadCd = 0;
-        showToast(`${g.name} 구매 완료!`); sfx(520, 760, 0.08, "triangle", 0.06);
-        updateHud(); renderBuy();
+        credits -= g.price;
+        ownedGuns.add(g.id);
+        gunAmmoMap[g.id] = { ammo: g.mag, reserve: g.res };
+        equipGun(g.id, true);
+        showToast(`${g.name} 구매 & 장착!`); sfx(520, 760, 0.08, "triangle", 0.06);
+        renderBuy();
       };
       grid.appendChild(card);
     }
@@ -667,18 +718,35 @@
     }
 
     if (bestE) {
-      const isHead = bestOff < (ads ? 0.48 : 0.36) || (ultActive && Math.random() < 0.6);
-      const baseDmg = ultActive ? 105 : g.dmg;
-      const dmg = isHead ? Math.round(baseDmg * (ultActive ? 1.5 : g.hsMul)) : baseDmg;
-      bestE.hp -= dmg; bestE.hitF = 0.14; hitFlash = 0.16;
-      if (isHead) { sfxHeadshot(); statHs++; localStorage.setItem(KEY_HS, String(statHs)); }
-      if (bestE.hp <= 0) {
-        statKills++; localStorage.setItem(KEY_KILLS, String(statKills));
-        credits += 300; ultCharge = Math.min(3, ultCharge + 1); killStreak++;
-        const lbl = killStreak >= 4 ? "ACE!" : (killStreak === 3 ? "TRIPLE!" : (killStreak === 2 ? "DOUBLE!" : (isHead ? "HEADSHOT!" : "처치!")));
-        showKillBanner(lbl);
-        const alive = enemies.filter((e) => e.hp > 0).length;
-        if (alive === 0) endRound(true, "적 요원 전원 처치!");
+      const isHead = bestOff < (ads ? 0.56 : 0.44) || (ultActive && Math.random() < 0.6);
+      if (gameMode === "headshot" && !isHead) {
+        showToast("몸통! 헤드샷만 적용돼요");
+      } else {
+        const baseDmg = ultActive ? 105 : g.dmg;
+        const dmg = isHead ? Math.round(baseDmg * (ultActive ? 1.5 : g.hsMul)) : baseDmg;
+        bestE.hp -= dmg; bestE.hitF = 0.14; hitFlash = 0.16;
+        if (isHead) { sfxHeadshot(); statHs++; localStorage.setItem(KEY_HS, String(statHs)); }
+        if (bestE.hp <= 0) {
+          statKills++; localStorage.setItem(KEY_KILLS, String(statKills));
+          credits += 300; ultCharge = Math.min(3, ultCharge + 1); killStreak++;
+          const lbl = killStreak >= 4 ? "ACE!" : (killStreak === 3 ? "TRIPLE!" : (killStreak === 2 ? "DOUBLE!" : (isHead ? "HEADSHOT!" : "처치!")));
+          showKillBanner(lbl);
+          if (gameMode === "deathmatch") {
+            dmKills++;
+            // Instant respawn enemy in opposite zone!
+            const spots = [{ x: 14, z: 12 }, { x: 26, z: 14 }, { x: 38, z: 18 }, { x: 52, z: 12 }];
+            const sp = spots[Math.floor(Math.random() * spots.length)];
+            bestE.x = sp.x; bestE.z = sp.z; bestE.hp = 100; bestE.blind = 0; bestE.shootCd = 1.6;
+            ammo = g.mag; reserve = g.res;
+            if (dmKills >= 15) {
+              allyScore = 4; enemyScore = 0;
+              endRound(true, "데스매치 15킬 달성!");
+            }
+          } else {
+            const alive = enemies.filter((e) => e.hp > 0).length;
+            if (alive === 0) endRound(true, "적 요원 전원 처치!");
+          }
+        }
       }
       tracers.push({ x1: px, z1: pz, x2: bestE.x, z2: bestE.z, col: isHead ? "#ffc84a" : "#00f5d4", life: 0.12 });
     } else {
@@ -754,6 +822,20 @@
     sfx(700, 1100, 0.2, "square", 0.08); showKillBanner(`${activeSite.name} 스파이크 설치!`); updateHud();
   });
 
+  document.getElementById("btnSwap").addEventListener("click", cycleOwnedGun);
+  const MODE_DESCS = {
+    standard: "A/B 사이트에 스파이크를 설치하거나 적 요원을 모두 처치해 라운드를 따내세요. <b>4라운드 선승!</b>",
+    deathmatch: "전 무기 무료 개방! 끝없이 리스폰되는 적을 먼저 <b>15킬</b>하면 승리해요.",
+    headshot: "<b>헤드샷만 데미지!</b> 밴달·오퍼레이터 무료 지급 · 순수 에임 훈련 모드"
+  };
+  document.querySelectorAll(".mode-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      gameMode = btn.dataset.mode;
+      document.querySelectorAll(".mode-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      document.getElementById("modeDesc").innerHTML = MODE_DESCS[gameMode];
+    });
+  });
+
   document.getElementById("btnStart").addEventListener("click", () => { ensureAc(); startRound(true); });
   document.getElementById("btnOpenRecord").addEventListener("click", () => showToast(`승리 ${statWins}회 · 킬 ${statKills} · 헤드샷 ${statHs}`));
   document.getElementById("btnBuyHud").addEventListener("click", () => { if (mode === "playing") { mode = "buy"; renderBuy(); document.getElementById("buyOverlay").classList.remove("hidden"); } });
@@ -774,6 +856,10 @@
     else if (e.key === "x" || e.key === "X") castUlt();
     else if (e.key === "r" || e.key === "R") doReload();
     else if (e.key === "b" || e.key === "B") document.getElementById("btnBuyHud").click();
+    else if (e.key >= "1" && e.key <= "5") {
+      const pick = GUNS[Number(e.key) - 1];
+      if (pick && ownedGuns.has(pick.id)) equipGun(pick.id);
+    }
   });
   window.addEventListener("keyup", (e) => {
     if (e.key === "w" || e.key === "W" || e.key === "ArrowUp") moveIn.up = false;
@@ -998,12 +1084,36 @@
         ctx.fillStyle = "#ffc84a"; ctx.shadowColor = "#ff4655"; ctx.shadowBlur = 22;
         ctx.beginPath(); ctx.arc(-44, -92, 18, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
       }
-      ctx.fillStyle = ultActive ? "#00f5d4" : "#18202c";
-      ctx.fillRect(-52, -96, 26, 98);
-      ctx.fillStyle = ultActive ? "#fff" : g.color;
-      ctx.fillRect(-48, -76, 18, 7);
-      ctx.fillStyle = "#475569";
-      ctx.fillRect(-44, -108, 10, 16);
+      if (ultActive) {
+        ctx.fillStyle = "#00f5d4"; ctx.shadowColor = "#00f5d4"; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.moveTo(-42, -124); ctx.lineTo(-22, -48); ctx.lineTo(-62, -48); ctx.closePath(); ctx.fill();
+        ctx.shadowBlur = 0;
+      } else if (gunId === "classic") {
+        ctx.fillStyle = "#263242"; ctx.fillRect(-48, -86, 22, 88);
+        ctx.fillStyle = "#cbd5e1"; ctx.fillRect(-43, -98, 12, 16);
+        ctx.fillStyle = "#00f5d4"; ctx.fillRect(-46, -72, 18, 5);
+      } else if (gunId === "spectre") {
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(-50, -112, 26, 114);
+        ctx.fillStyle = "#334155"; ctx.fillRect(-43, -146, 12, 36);
+        ctx.fillStyle = "#38bdf8"; ctx.fillRect(-48, -88, 22, 6);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(-62, -62, 14, 18);
+      } else if (gunId === "phantom") {
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(-52, -134, 28, 136);
+        ctx.fillStyle = "#1f2937"; ctx.fillRect(-44, -168, 12, 38);
+        ctx.fillStyle = "#00f5d4"; ctx.fillRect(-50, -108, 24, 6);
+        ctx.fillStyle = "#475569"; ctx.fillRect(-60, -72, 10, 22);
+      } else if (gunId === "vandal") {
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(-54, -132, 32, 134);
+        ctx.fillStyle = "#475569"; ctx.fillRect(-44, -158, 12, 28);
+        ctx.fillStyle = "#ff4655"; ctx.fillRect(-52, -112, 28, 8);
+        ctx.fillStyle = "#ff4655"; ctx.fillRect(-52, -74, 28, 5);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(-66, -76, 14, 28);
+      } else {
+        ctx.fillStyle = "#1f2937"; ctx.fillRect(-50, -168, 28, 170);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(-42, -206, 12, 42);
+        ctx.fillStyle = "#d4af37"; ctx.fillRect(-60, -114, 18, 50);
+        ctx.fillStyle = "#ff4655"; ctx.fillRect(-48, -94, 24, 7);
+      }
       ctx.restore();
     }
 
